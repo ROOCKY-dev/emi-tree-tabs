@@ -158,8 +158,8 @@ public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
 	}
 
 	/** EMI's batch scroll changes {@code BoM.tree.batches} in place. */
-	@Inject(method = "mouseScrolled(DDDD)Z", at = @At("RETURN"))
-	private void emitreetabs$afterMouseScrolled(double mouseX, double mouseY, double scrollX, double amount,
+	@Inject(method = "mouseScrolled(DDD)Z", at = @At("RETURN"))
+	private void emitreetabs$afterMouseScrolled(double mouseX, double mouseY, double amount,
 			CallbackInfoReturnable<Boolean> cir) {
 		TreeTabs.onTreeScreenInput();
 	}
