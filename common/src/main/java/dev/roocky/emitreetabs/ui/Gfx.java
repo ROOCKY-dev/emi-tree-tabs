@@ -1,5 +1,6 @@
 package dev.roocky.emitreetabs.ui;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
@@ -85,5 +86,17 @@ public final class Gfx {
 	/** A key press, rebuilt as the event record an {@code EditBox} now takes. */
 	public static KeyEvent key(int keyCode, int scanCode, int modifiers) {
 		return new KeyEvent(keyCode, scanCode, modifiers);
+	}
+
+	/**
+	 * Whether the left mouse button is down right now, for finishing drags whose release the tree
+	 * screen never reports.
+	 *
+	 * <p>Up to 1.21.1 this asked GLFW directly. The 26.x build does not put LWJGL on the shared
+	 * module's compile path, and the game's own mouse handler already tracks the button, so asking
+	 * it is both simpler and one dependency fewer.
+	 */
+	public static boolean leftButtonHeld() {
+		return Minecraft.getInstance().mouseHandler.isLeftPressed();
 	}
 }

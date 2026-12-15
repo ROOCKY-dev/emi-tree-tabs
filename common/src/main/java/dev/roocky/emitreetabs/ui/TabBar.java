@@ -5,7 +5,7 @@ import dev.emi.emi.input.EmiInput;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import dev.roocky.emitreetabs.TreeTabsConfig;
 import dev.roocky.emitreetabs.tab.TabGroup;
@@ -473,8 +473,7 @@ public final class TabBar {
 		if (dragIndex < 0) {
 			return;
 		}
-		long window = Minecraft.getInstance().getWindow().handle();
-		if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_RELEASE) {
+		if (Gfx.leftButtonHeld()) {
 			return;
 		}
 		if (dragging) {
@@ -509,11 +508,11 @@ public final class TabBar {
 			return false;
 		}
 		if (renameBox != null) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelRename();
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				commitRename();
 				return true;
 			}
@@ -523,7 +522,7 @@ public final class TabBar {
 		if (!TreeTabsConfig.keyboardShortcuts) {
 			return false;
 		}
-		if (keyCode == GLFW.GLFW_KEY_F2 && TreeTabs.activeTab() != null) {
+		if (keyCode == InputConstants.KEY_F2 && TreeTabs.activeTab() != null) {
 			// In the sidebar the rename happens there, in place on the row. This class's own box
 			// is painted by render(), which the sidebar layout never calls.
 			if (TabUi.vertical(screen)) {
@@ -536,7 +535,7 @@ public final class TabBar {
 			return false;
 		}
 		switch (keyCode) {
-			case GLFW.GLFW_KEY_R -> {
+			case InputConstants.KEY_R -> {
 				// Ctrl+Shift+R, not Ctrl+R: EMI's tree screen hard-codes Ctrl+R to show a random
 				// tree. Taking it meant EMI's shortcut worked only while no tab was open, and
 				// silently did something else the moment one was. Plain Ctrl+R stays EMI's.
@@ -549,7 +548,7 @@ public final class TabBar {
 				TreeSidebar.openChoices(screen);
 				return true;
 			}
-			case GLFW.GLFW_KEY_G -> {
+			case InputConstants.KEY_G -> {
 				// Ctrl+G makes a phase out of the active tree. A keybind as well as the sidebar
 				// button, because the strip has no toolbar to put a button in.
 				if (TreeTabs.activeTab() != null) {
@@ -558,12 +557,12 @@ public final class TabBar {
 				}
 				return true;
 			}
-			case GLFW.GLFW_KEY_TAB -> {
+			case InputConstants.KEY_TAB -> {
 				TreeTabs.selectRelative(EmiInput.isShiftDown() ? -1 : 1);
 				ensureVisible(screen, TreeTabs.activeIndex());
 				return true;
 			}
-			case GLFW.GLFW_KEY_W -> {
+			case InputConstants.KEY_W -> {
 				if (TreeTabs.activeTab() != null) {
 					click();
 					TreeTabs.close(TreeTabs.activeIndex());
@@ -571,7 +570,7 @@ public final class TabBar {
 				}
 				return true;
 			}
-			case GLFW.GLFW_KEY_T -> {
+			case InputConstants.KEY_T -> {
 				if (EmiInput.isShiftDown() && TreeTabs.hasClosedTabs()) {
 					click();
 					TreeTabs.reopenClosed();
@@ -580,7 +579,7 @@ public final class TabBar {
 				}
 				return false;
 			}
-			case GLFW.GLFW_KEY_A -> {
+			case InputConstants.KEY_A -> {
 				if (TreeTabs.count() > 0) {
 					click();
 					TreeTabs.toggleAllCrafting();
@@ -588,7 +587,7 @@ public final class TabBar {
 				}
 				return false;
 			}
-			case GLFW.GLFW_KEY_D -> {
+			case InputConstants.KEY_D -> {
 				if (TreeTabs.activeTab() != null) {
 					click();
 					TreeTabs.duplicate(TreeTabs.activeIndex());
@@ -597,8 +596,8 @@ public final class TabBar {
 				return true;
 			}
 			default -> {
-				if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_9) {
-					int slot = keyCode - GLFW.GLFW_KEY_1;
+				if (keyCode >= InputConstants.KEY_1 && keyCode <= InputConstants.KEY_9) {
+					int slot = keyCode - InputConstants.KEY_1;
 					int index = slot == 8 ? TreeTabs.count() - 1 : slot;
 					if (index >= 0 && index < TreeTabs.count()) {
 						TreeTabs.select(index);

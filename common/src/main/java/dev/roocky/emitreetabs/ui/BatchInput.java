@@ -1,6 +1,6 @@
 package dev.roocky.emitreetabs.ui;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import dev.roocky.emitreetabs.tab.Formula;
 import dev.roocky.emitreetabs.tab.TreeTab;
@@ -141,11 +141,11 @@ public final class BatchInput {
 		if (box == null) {
 			return false;
 		}
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			close(screen);
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 			commit(screen);
 			return true;
 		}

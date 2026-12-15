@@ -20,7 +20,7 @@ import dev.roocky.emitreetabs.ui.SidebarLayout.Slot;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.bom.ProgressState;
 import net.minecraft.ChatFormatting;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -865,9 +865,7 @@ public final class TreeSidebar {
 	 */
 	public static void tickDrag(Screen screen) {
 		if (resizing) {
-			long window = Minecraft.getInstance().getWindow().handle();
-			if (!active(screen)
-					|| GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_RELEASE) {
+			if (!active(screen) || !Gfx.leftButtonHeld()) {
 				// Saved once, on release: writing the file on every frame of a drag would be a
 				// disk write per frame for a value only the last frame decides.
 				resizing = false;
@@ -885,8 +883,7 @@ public final class TreeSidebar {
 			dragging = false;
 			return;
 		}
-		long window = Minecraft.getInstance().getWindow().handle();
-		if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_RELEASE) {
+		if (Gfx.leftButtonHeld()) {
 			return;
 		}
 		if (dragging) {

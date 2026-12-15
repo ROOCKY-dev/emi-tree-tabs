@@ -38,7 +38,7 @@ import dev.roocky.emitreetabs.sidebar.CraftingSidebarType;
 import dev.emi.emi.config.SidebarType;
 import dev.emi.emi.screen.EmiScreenManager;
 import dev.emi.emi.input.EmiInput;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
@@ -196,7 +196,7 @@ public final class TreeTabs {
 	 * one replaces the older rather than queueing behind it.
 	 */
 	private static void toast(Component title, Component body) {
-		SystemToast.addOrUpdate(Minecraft.getInstance().getToasts(),
+		SystemToast.addOrUpdate(Minecraft.getInstance().gui.toastManager(),
 				SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, body);
 	}
 
