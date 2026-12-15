@@ -118,6 +118,7 @@ public final class CraftingFavorites {
 		boolean anything = false;
 
 		reentrant = true;
+		boolean walked = false;
 		SubCraftCosts.beginPass();
 		try {
 			// Materials another mod says the player has elsewhere join the pool before any tree
@@ -168,9 +169,16 @@ public final class CraftingFavorites {
 					}
 				}
 			}
+			walked = true;
 		} finally {
 			reentrant = false;
-			SubCraftCosts.endPass();
+			if (walked) {
+				SubCraftCosts.endPass();
+			} else {
+				// A throw part-way through would otherwise publish a half-walked tree's sub-craft
+				// figures beside an attribution that was never updated. Keep the last full pass.
+				SubCraftCosts.abandonPass();
+			}
 			// EMI's globals go back on every exit, including a throw: otherwise BoM.tree is left
 			// pointing at whichever tree the pass had reached. Listeners are not told here; see
 			// publish().

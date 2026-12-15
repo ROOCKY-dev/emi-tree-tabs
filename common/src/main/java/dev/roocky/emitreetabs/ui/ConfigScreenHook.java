@@ -8,7 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 /**
  * How the shared code opens the settings screen without knowing which loader built it.
  *
- * <p>Each loader module supplies the factory during init, and only when Cloth Config is actually
+ * <p>Each loader module supplies the factory during init, and only when YACL is actually
  * installed. Everything here degrades to nothing when it is not: the settings button simply does
  * not appear, rather than appearing and failing.
  *
