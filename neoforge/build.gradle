@@ -1,5 +1,6 @@
 plugins {
-	id 'com.github.johnrengelman.shadow' version '8.1.1'
+	// gradleup's fork: the johnrengelman plugin this used to be does not run on Gradle 9.
+	id 'com.gradleup.shadow'
 }
 
 architectury {
@@ -39,9 +40,9 @@ configurations {
 dependencies {
 	neoForge "net.neoforged:neoforge:${rootProject.neoforge_version}"
 
-	modImplementation "dev.emi:emi-neoforge:${rootProject.emi_version}"
+	implementation("maven.modrinth:pf-emi:${rootProject.emi_version}+neoforge") { transitive = false }
 	// Optional: only drives the in-game config screen, never bundled.
-	modCompileOnly("dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-neoforge") {
+	compileOnly("dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-neoforge") {
 		// YACL's pom lists Kotlin for Forge as a dependency, for a Kotlin DSL this mod never calls.
 		// Its own neoforge.mods.toml does not require it, so players never need it either. In the
 		// dev client it is actively harmful: KFF 5.6 drags in a second fml_loader module and the
@@ -49,7 +50,7 @@ dependencies {
 		exclude group: 'thedarkcolour'
 	}
 	// ...but present in the dev client, otherwise the config screen can never be tested.
-	modLocalRuntime("dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-neoforge") {
+	localRuntime("dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-neoforge") {
 		exclude group: 'thedarkcolour'
 	}
 
@@ -61,17 +62,21 @@ dependencies {
 	forgeRuntimeLibrary "org.quiltmc.parsers:gson:${rootProject.quilt_parsers_version}"
 	forgeRuntimeLibrary "org.quiltmc.parsers:json:${rootProject.quilt_parsers_version}"
 
-	common(project(path: ':common', configuration: 'namedElements')) { transitive false }
+	common(project(path: ':common')) { transitive false }
 	shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
 }
 
+// Nothing to remap on 26.x, so the shadow jar is the published jar: no remapJar step after it.
 tasks.named('shadowJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
 	configurations = [project.configurations.shadowBundle]
-	archiveClassifier = 'dev-shadow'
-}
-
-tasks.named('remapJar') {
-	inputFile.set shadowJar.archiveFile
 	archiveClassifier = null
 	archiveBaseName = "${rootProject.mod_id}-neoforge"
+}
+
+tasks.named('jar') {
+	archiveClassifier = 'dev'
+}
+
+tasks.named('assemble') {
+	dependsOn 'shadowJar'
 }
