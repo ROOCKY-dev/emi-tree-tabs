@@ -7,7 +7,8 @@ import org.joml.Vector2i;
 import org.joml.Vector2ic;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -47,14 +48,21 @@ public final class TabTooltip {
 	 * @param avoid the control being described — the tooltip never overlaps it
 	 * @param anchorX where the tooltip would like to be centred, usually the tab's centre
 	 */
-	public static void render(GuiGraphics graphics, Font font, List<Component> lines,
+	public static void render(GuiGraphicsExtractor graphics, Font font, List<Component> lines,
 			int screenWidth, int screenHeight, Rect avoid, int anchorX, int mouseX, int mouseY) {
 		if (lines == null || lines.isEmpty()) {
 			return;
 		}
 		List<FormattedCharSequence> text = wrap(font, lines, lineWidthFor(screenWidth));
-		graphics.renderTooltip(font, text,
-				new Positioner(screenWidth, screenHeight, avoid, anchorX), mouseX, mouseY);
+		List<ClientTooltipComponent> components = new ArrayList<>(text.size());
+		for (FormattedCharSequence line : text) {
+			components.add(ClientTooltipComponent.create(line));
+		}
+		// A tooltip of its own stratum, the way EMI defers its own, so nothing the tab UI draws after
+		// this call can land on top of it.
+		graphics.nextStratum();
+		graphics.tooltip(font, components, mouseX, mouseY,
+				new Positioner(screenWidth, screenHeight, avoid, anchorX), null, true);
 	}
 
 	/**

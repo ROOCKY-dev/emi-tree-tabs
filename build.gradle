@@ -54,6 +54,7 @@ allprojects {
 	tasks.withType(JavaCompile).configureEach {
 		options.encoding = 'UTF-8'
 		options.release = rootProject.java_version as int
+		options.compilerArgs += ['-Xmaxerrs', '2000'] // TEMP-PORT: see every error per CI run
 	}
 
 	tasks.withType(ProcessResources).configureEach {

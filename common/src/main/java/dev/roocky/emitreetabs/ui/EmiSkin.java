@@ -1,10 +1,9 @@
 package dev.roocky.emitreetabs.ui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import dev.emi.emi.EmiRenderHelper;
 import dev.emi.emi.runtime.EmiDrawContext;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 
 /**
  * Every surface the tab strip and the sidebar draw, taken from EMI's own GUI textures.
@@ -65,22 +64,22 @@ public final class EmiSkin {
 	}
 
 	/** EMI's recipe-screen panel: the raised, bevelled surface. Needs at least 8x8. */
-	public static void panel(GuiGraphics g, int x, int y, int width, int height) {
+	public static void panel(GuiGraphicsExtractor g, int x, int y, int width, int height) {
 		nine(g, EmiRenderHelper.BACKGROUND, x, y, width, height, 0, 0, 4, 1);
 	}
 
 	/** EMI's sidebar frame, the one it draws round its own item list. Needs at least 16x16. */
-	public static void sidebarPanel(GuiGraphics g, int x, int y, int width, int height) {
+	public static void sidebarPanel(GuiGraphicsExtractor g, int x, int y, int width, int height) {
 		nine(g, EmiRenderHelper.BACKGROUND, x, y, width, height, 0, 32, 8, 1);
 	}
 
 	/** The flat bar EMI puts a recipe category's title on. */
-	public static void inset(GuiGraphics g, int x, int y, int width, int height) {
+	public static void inset(GuiGraphicsExtractor g, int x, int y, int width, int height) {
 		nine(g, EmiRenderHelper.BACKGROUND, x, y, width, height, 0, 16, 3, 6);
 	}
 
 	/** EMI's item slot, stretched: a sunken well. */
-	public static void slot(GuiGraphics g, int x, int y, int width, int height) {
+	public static void slot(GuiGraphicsExtractor g, int x, int y, int width, int height) {
 		nine(g, EmiRenderHelper.WIDGETS, x, y, width, height, 0, 0, 1, 16);
 	}
 
@@ -91,41 +90,42 @@ public final class EmiSkin {
 	 * {@code openUp} the piece is mirrored so it hangs off a panel above it instead — the strip at
 	 * the bottom of the screen. Mirrored rather than redrawn, so a pack's tab art still applies.
 	 */
-	public static void tab(GuiGraphics g, int x, int y, int width, int height, boolean selected,
+	public static void tab(GuiGraphicsExtractor g, int x, int y, int width, int height, boolean selected,
 			boolean openUp) {
 		int u = selected ? 9 : 18;
 		if (!openUp) {
 			nine(g, EmiRenderHelper.BACKGROUND, x, y, width, height, u, 0, 4, 1);
 			return;
 		}
-		g.pose().pushPose();
+		g.pose().pushMatrix();
 		// y' = 2y + h - y: the rectangle maps onto itself, upside down.
-		g.pose().translate(0f, 2f * y + height, 0f);
-		g.pose().scale(1f, -1f, 1f);
-		// Mirroring reverses the winding, and the GUI leaves face culling on.
-		RenderSystem.disableCull();
+		g.pose().translate(0f, 2f * y + height);
+		g.pose().scale(1f, -1f);
+		// Up to 1.21.1 culling had to be switched off around this, because mirroring reverses the
+		// winding. 26.x has no RenderSystem switch to flip: culling is part of the render pipeline,
+		// and the GUI pipelines are built with it off as far as the sources show. Not yet seen in
+		// game, so if the strip's tabs vanish at the bottom of the screen, this is the place.
 		nine(g, EmiRenderHelper.BACKGROUND, x, y, width, height, u, 0, 4, 1);
-		RenderSystem.enableCull();
-		g.pose().popPose();
+		g.pose().popMatrix();
 	}
 
 	/** EMI's blank button, stretched to any size of at least 2x2. */
-	public static void button(GuiGraphics g, int x, int y, int width, int height, State state) {
+	public static void button(GuiGraphicsExtractor g, int x, int y, int width, int height, State state) {
 		nine(g, EmiRenderHelper.BUTTONS, x, y, width, height, BUTTON_BLANK_U, state.v(0), 1, 10);
 	}
 
 	/** EMI's own page arrow, the 12x12 one its sidebars page with. */
-	public static void arrow(GuiGraphics g, int x, int y, boolean left, State state) {
+	public static void arrow(GuiGraphicsExtractor g, int x, int y, boolean left, State state) {
 		EmiDrawContext.wrap(g).drawTexture(EmiRenderHelper.BUTTONS, x, y, ARROW_SIZE, ARROW_SIZE,
 				left ? 0 : ARROW_SIZE, state.v(0), ARROW_SIZE, ARROW_SIZE, 256, 256);
 	}
 
 	/** EMI's hover wash: what it lays over a slot under the cursor. */
-	public static void highlight(GuiGraphics g, int x, int y, int width, int height) {
+	public static void highlight(GuiGraphicsExtractor g, int x, int y, int width, int height) {
 		EmiRenderHelper.drawSlotHightlight(EmiDrawContext.wrap(g), x, y, width, height, 0);
 	}
 
-	private static void nine(GuiGraphics g, net.minecraft.resources.ResourceLocation texture,
+	private static void nine(GuiGraphicsExtractor g, Identifier texture,
 			int x, int y, int width, int height, int u, int v, int corner, int centre) {
 		// drawNinePatch draws four corners at full size whatever the box, so a box smaller than two
 		// corners would draw them overlapping and past its own edge.

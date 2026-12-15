@@ -41,8 +41,8 @@ dependencies {
 	neoForge "net.neoforged:neoforge:${rootProject.neoforge_version}"
 
 	implementation("maven.modrinth:pf-emi:${rootProject.emi_version}+neoforge") { transitive = false }
-	// Optional: only drives the in-game config screen, never bundled.
-	compileOnly("dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-neoforge") {
+	// Optional: only drives the in-game config screen, never bundled. From Modrinth's maven, as in common.
+	compileOnly("maven.modrinth:yacl:${rootProject.yacl_version}-neoforge") {
 		// YACL's pom lists Kotlin for Forge as a dependency, for a Kotlin DSL this mod never calls.
 		// Its own neoforge.mods.toml does not require it, so players never need it either. In the
 		// dev client it is actively harmful: KFF 5.6 drags in a second fml_loader module and the
@@ -50,7 +50,7 @@ dependencies {
 		exclude group: 'thedarkcolour'
 	}
 	// ...but present in the dev client, otherwise the config screen can never be tested.
-	localRuntime("dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-neoforge") {
+	localRuntime("maven.modrinth:yacl:${rootProject.yacl_version}-neoforge") {
 		exclude group: 'thedarkcolour'
 	}
 

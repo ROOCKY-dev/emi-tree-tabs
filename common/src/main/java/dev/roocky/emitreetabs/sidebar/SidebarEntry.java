@@ -4,7 +4,7 @@ import java.util.List;
 
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 
 /**
@@ -58,7 +58,7 @@ public abstract class SidebarEntry implements EmiIngredient {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int x, int y, float delta, int flags) {
+	public void render(GuiGraphicsExtractor graphics, int x, int y, float delta, int flags) {
 	}
 
 	/** Occupies a slot and draws nothing. Used to push the next group onto a fresh row. */

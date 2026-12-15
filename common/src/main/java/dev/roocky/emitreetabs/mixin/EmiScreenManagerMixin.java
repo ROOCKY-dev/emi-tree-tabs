@@ -11,6 +11,7 @@ import dev.roocky.emitreetabs.sidebar.SidebarEntry;
 import dev.emi.emi.api.stack.EmiStackInteraction;
 import dev.emi.emi.screen.EmiScreenManager;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
@@ -25,11 +26,12 @@ import net.minecraft.sounds.SoundEvents;
 public class EmiScreenManagerMixin {
 
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 0)
-	private static void emitreetabs$foldGroup(double mouseX, double mouseY, int button,
-			CallbackInfoReturnable<Boolean> cir) {
-		if (!TreeTabsConfig.enabled || !TreeTabsConfig.collapsibleGroups || button != 0) {
+	private static void emitreetabs$foldGroup(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
+		if (!TreeTabsConfig.enabled || !TreeTabsConfig.collapsibleGroups || event.button() != 0) {
 			return;
 		}
+		double mouseX = event.x();
+		double mouseY = event.y();
 		try {
 			EmiStackInteraction hovered = EmiScreenManager.getHoveredStack((int) mouseX, (int) mouseY, false);
 			GroupHeader header = hovered == null ? null : emitreetabs$headerAt(hovered.getStack());

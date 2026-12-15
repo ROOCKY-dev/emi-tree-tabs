@@ -40,10 +40,10 @@ dependencies {
 	api "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
 
 	implementation("maven.modrinth:pf-emi:${rootProject.emi_version}+fabric") { transitive = false }
-	// Optional: only drives the in-game config screen, never bundled.
-	compileOnly "dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-fabric"
+	// Optional: only drives the in-game config screen, never bundled. From Modrinth's maven, as in common.
+	compileOnly "maven.modrinth:yacl:${rootProject.yacl_version}-fabric"
 	// ...but present in the dev client, otherwise the config screen can never be tested.
-	localRuntime "dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-fabric"
+	localRuntime "maven.modrinth:yacl:${rootProject.yacl_version}-fabric"
 
 	// YACL jar-in-jars its json parsers, and Forge's JarJar unpacks them for a real install - the
 	// published artifact's META-INF/jarjar/metadata.json lists them, so players are unaffected.

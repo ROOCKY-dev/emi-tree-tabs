@@ -1,10 +1,10 @@
 package dev.roocky.emitreetabs.ui;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix3x2fStack;
 
 import dev.emi.emi.api.stack.EmiIngredient;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 
@@ -44,8 +44,9 @@ public final class AttributionLine implements ClientTooltipComponent {
 		this.indent = indent;
 	}
 
+	/** 26.x passes the font to every size query; this line's height does not depend on it. */
 	@Override
-	public int getHeight() {
+	public int getHeight(Font font) {
 		return ICON + 2;
 	}
 
@@ -59,27 +60,28 @@ public final class AttributionLine implements ClientTooltipComponent {
 	}
 
 	@Override
-	public void renderImage(Font font, int x, int y, GuiGraphics graphics) {
+	public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor graphics) {
 		int ix = x + indentPixels();
-		PoseStack pose = graphics.pose();
-		pose.pushPose();
+		Matrix3x2fStack pose = graphics.pose();
+		pose.pushMatrix();
 		// Scaled about the icon's own corner, so the text beside it keeps its baseline.
-		pose.translate(ix, y, 0);
-		pose.scale(SCALE, SCALE, 1f);
+		pose.translate(ix, y);
+		pose.scale(SCALE, SCALE);
 		icon.render(graphics, 0, 0, 0f, EmiIngredient.RENDER_ICON);
-		pose.popPose();
+		pose.popMatrix();
 	}
 
+	/**
+	 * Up to 1.21.1 tooltip text went straight into a vertex buffer with a matrix; 26.x hands the
+	 * component the same drawing surface as everything else and queues the text itself.
+	 */
 	@Override
-	public void renderText(Font font, int x, int y, org.joml.Matrix4f matrix,
-			net.minecraft.client.renderer.MultiBufferSource.BufferSource buffer) {
+	public void extractText(GuiGraphicsExtractor graphics, Font font, int x, int y) {
 		int tx = x + indentPixels() + ICON + GAP;
 		// Centred against the icon rather than sat on the tooltip's text baseline, which would
 		// leave every line looking like it had slipped.
 		int ty = y + (ICON - 8) / 2;
-		font.drawInBatch(count, tx, ty, 0xFFFFFF, false, matrix, buffer,
-				Font.DisplayMode.NORMAL, 0, 0xF000F0);
-		font.drawInBatch(amount, tx + font.width(count) + GAP * 2, ty, 0xFF9AA0D6, false, matrix,
-				buffer, Font.DisplayMode.NORMAL, 0, 0xF000F0);
+		graphics.text(font, count, tx, ty, 0xFFFFFFFF, false);
+		graphics.text(font, amount, tx + font.width(count) + GAP * 2, ty, 0xFF9AA0D6, false);
 	}
 }

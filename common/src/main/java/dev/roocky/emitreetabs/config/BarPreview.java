@@ -1,5 +1,7 @@
 package dev.roocky.emitreetabs.config;
 
+import dev.roocky.emitreetabs.ui.Gfx;
+
 import dev.roocky.emitreetabs.ui.EmiSkin;
 import dev.roocky.emitreetabs.ui.Icons;
 import dev.roocky.emitreetabs.ui.SidebarLayout;
@@ -9,7 +11,7 @@ import dev.roocky.emitreetabs.ui.TabPalette;
 import dev.isxander.yacl3.gui.image.ImageRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -65,9 +67,9 @@ public final class BarPreview implements ImageRenderer {
 	private static final int PREVIEW_HEIGHT = 120;
 
 	@Override
-	public int render(GuiGraphics graphics, int x, int y, int width, float delta) {
+	public int render(GuiGraphicsExtractor graphics, int x, int y, int width, float delta) {
 		Font font = Minecraft.getInstance().font;
-		graphics.fill(x, y, x + width, y + PREVIEW_HEIGHT, 0xFF101018);
+		Gfx.fill(graphics, x, y, x + width, y + PREVIEW_HEIGHT, 0xFF101018);
 
 		if (vertical()) {
 			drawSidebar(graphics, font, x, y, width);
@@ -103,14 +105,14 @@ public final class BarPreview implements ImageRenderer {
 				client.getWindow().getGuiScaledHeight());
 	}
 
-	private void drawStrip(GuiGraphics g, Font font, int x, int y, int width) {
+	private void drawStrip(GuiGraphicsExtractor g, Font font, int x, int y, int width) {
 		// Not negated. TreeSidebar passes !barAtBottom because its last argument is "on the left";
 		// TabLayout's is "at the bottom", and copying the ! put the preview's bar on the wrong
 		// edge - visible in game as a strip that ignored the toggle right next to it.
 		TabLayout l = new TabLayout(width, PREVIEW_HEIGHT, SAMPLE_TABS, barAtBottom.getAsBoolean());
 		int barY = y + l.barY;
 		// The same pieces TabBar draws, in the same order, so a resource pack's look shows here too.
-		g.fillGradient(x, barY, x + width, barY + TabLayout.HEIGHT, 0xC0101010, 0xD0101010);
+		Gfx.gradient(g, x, barY, x + width, barY + TabLayout.HEIGHT, 0xC0101010, 0xD0101010);
 		int shelfY = l.barAtBottom ? barY : barY + TabLayout.HEIGHT - TabLayout.SHELF;
 		int contentY = y + l.contentY();
 		for (int pass = 0; pass < 2; pass++) {
@@ -130,16 +132,16 @@ public final class BarPreview implements ImageRenderer {
 				EmiSkin.tab(g, tx, artY, l.tabWidth - 1, artHeight, active, l.barAtBottom);
 
 				int lineY = l.barAtBottom ? contentY - 2 : contentY + 16;
-				g.fill(tx + 2, lineY, tx + l.tabWidth - 3, lineY + 2, TabPalette.PROGRESS_PARTIAL);
+				Gfx.fill(g, tx + 2, lineY, tx + l.tabWidth - 3, lineY + 2, TabPalette.PROGRESS_PARTIAL);
 
 				int iconX = l.density == TabLayout.Density.ICON
 						? tx + (l.tabWidth - 1 - TabLayout.ICON_SIZE) / 2 : tx + 5;
-				g.fill(iconX, contentY, iconX + TabLayout.ICON_SIZE, contentY + TabLayout.ICON_SIZE,
+				Gfx.fill(g, iconX, contentY, iconX + TabLayout.ICON_SIZE, contentY + TabLayout.ICON_SIZE,
 						ICON_TINTS[i % ICON_TINTS.length]);
 
 				int budget = l.labelBudget(true);
 				if (budget > 4) {
-					g.drawString(font, trim(font, NAMES[i % NAMES.length], budget),
+					Gfx.text(g, font, trim(font, NAMES[i % NAMES.length], budget),
 							tx + 5 + TabLayout.ICON_SIZE + 3, contentY + 4,
 							active ? EmiSkin.TEXT : EmiSkin.TEXT_DIM, true);
 				}
@@ -170,7 +172,7 @@ public final class BarPreview implements ImageRenderer {
 				l.tabWidth));
 	}
 
-	private void drawSidebar(GuiGraphics g, Font font, int x, int y, int width) {
+	private void drawSidebar(GuiGraphicsExtractor g, Font font, int x, int y, int width) {
 		// The preview is much wider than it is tall, so it exaggerates the panel's width enough
 		// to show a name. In game the panel takes 25% of the full window with smaller contents.
 		int panelWidth = Math.max(SidebarLayout.MIN_PANEL_WIDTH, width / 3);
@@ -208,18 +210,18 @@ public final class BarPreview implements ImageRenderer {
 			}
 			int iconX = rowX + SidebarLayout.ROW_PAD + 2;
 			int iconY = rowY + (SidebarLayout.ROW_HEIGHT - SidebarLayout.ICON) / 2;
-			g.fill(iconX, iconY, iconX + SidebarLayout.ICON, iconY + SidebarLayout.ICON,
+			Gfx.fill(g, iconX, iconY, iconX + SidebarLayout.ICON, iconY + SidebarLayout.ICON,
 					ICON_TINTS[i % ICON_TINTS.length]);
 			int mx = rowX + rowWidth - SidebarLayout.MARKER - SidebarLayout.ROW_PAD;
 			int my = rowY + (SidebarLayout.ROW_HEIGHT - SidebarLayout.MARKER) / 2;
 			int budget = mx - (iconX + SidebarLayout.ICON + 5) - 4;
 			if (budget > 6) {
-				g.drawString(font, trim(font, NAMES[i % NAMES.length], budget),
+				Gfx.text(g, font, trim(font, NAMES[i % NAMES.length], budget),
 						iconX + SidebarLayout.ICON + 5, rowY + (SidebarLayout.ROW_HEIGHT - 8) / 2,
 						i == 0 ? EmiSkin.TEXT : EmiSkin.TEXT_DIM, true);
 			}
 			EmiSkin.slot(g, mx, my, SidebarLayout.MARKER, SidebarLayout.MARKER);
-			g.drawString(font, "1", mx + 6, my + 4, EmiSkin.TEXT, true);
+			Gfx.text(g, font, "1", mx + 6, my + 4, EmiSkin.TEXT, true);
 			rowY += SidebarLayout.ROW_HEIGHT + SidebarLayout.ROW_GAP;
 		}
 
@@ -233,11 +235,11 @@ public final class BarPreview implements ImageRenderer {
 	 * <p>It was pinned to the bottom, which put it straight through the strip whenever the strip
 	 * was down there too - the label describing the bar, drawn on top of the bar.
 	 */
-	private void caption(GuiGraphics g, Font font, int x, int y, int width, boolean barAtBottom,
+	private void caption(GuiGraphicsExtractor g, Font font, int x, int y, int width, boolean barAtBottom,
 			Component text) {
 		String s = text.getString();
 		int ty = barAtBottom ? y + 6 : y + PREVIEW_HEIGHT - 11;
-		g.drawString(font, s, x + (width - font.width(s)) / 2, ty, TabPalette.TEXT_DIM, false);
+		Gfx.text(g, font, s, x + (width - font.width(s)) / 2, ty, TabPalette.TEXT_DIM, false);
 	}
 
 	private static String trim(Font font, String text, int budget) {

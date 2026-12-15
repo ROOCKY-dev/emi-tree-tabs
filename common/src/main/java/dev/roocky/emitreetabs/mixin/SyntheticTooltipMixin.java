@@ -1,5 +1,7 @@
 package dev.roocky.emitreetabs.mixin;
 
+import dev.emi.emi.input.EmiInput;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -78,7 +80,7 @@ public class SyntheticTooltipMixin {
 
 		List<CraftingFavorites.Attribution> byTree = CraftingFavorites.attribution(stack);
 
-		if (Screen.hasShiftDown()) {
+		if (EmiInput.isShiftDown()) {
 			subCraftSplit(lines, stack, byTree);
 			return;
 		}
