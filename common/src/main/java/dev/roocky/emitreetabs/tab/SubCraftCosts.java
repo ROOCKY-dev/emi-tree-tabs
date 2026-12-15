@@ -125,6 +125,14 @@ public final class SubCraftCosts {
 		building = new LinkedHashMap<>();
 	}
 
+	/** Throws away a pass that did not finish, keeping the last complete result. */
+	public static void abandonPass() {
+		building = new LinkedHashMap<>();
+		walk = new LinkedHashMap<>();
+		STACK.clear();
+		capturing = null;
+	}
+
 	/**
 	 * Drops the world's findings. Same reason as {@link CraftingFavorites#release()}: these maps
 	 * are keyed by {@link TreeTab}, which holds a whole material tree.

@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import dev.roocky.emitreetabs.tab.TreeTabs;
 import dev.emi.emi.api.recipe.EmiRecipe;
+import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.bom.BoM;
 
 /**
@@ -22,6 +23,15 @@ public class BoMMixin {
 	@Inject(method = "setGoal", at = @At("TAIL"))
 	private static void emitreetabs$onSetGoal(EmiRecipe recipe, CallbackInfo ci) {
 		TreeTabs.onGoalSet();
+	}
+
+	/**
+	 * Picking a recipe in EMI's recipe screen for a node of the open tree ends here. It used to go
+	 * unsaved until the world closed, and the crafting list did not recount.
+	 */
+	@Inject(method = "addResolution", at = @At("TAIL"))
+	private static void emitreetabs$onResolution(EmiIngredient ingredient, EmiRecipe recipe, CallbackInfo ci) {
+		TreeTabs.onResolutionAdded();
 	}
 
 	@Inject(method = "reload", at = @At("TAIL"))
