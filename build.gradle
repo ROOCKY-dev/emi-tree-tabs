@@ -1,6 +1,8 @@
 plugins {
 	id 'architectury-plugin' version "${architectury_plugin_version}"
-	id 'dev.architectury.loom' version "${architectury_loom_version}" apply false
+	// 26.x ships unobfuscated, so the remapping Loom is replaced by the flavour that does no remapping.
+	id 'dev.architectury.loom-no-remap' version "${architectury_loom_version}" apply false
+	id 'com.gradleup.shadow' version '9.4.1' apply false
 }
 
 architectury {
@@ -8,16 +10,12 @@ architectury {
 }
 
 subprojects {
-	apply plugin: 'dev.architectury.loom'
-
-	loom {
-		silentMojangMappingsLicense()
-	}
+	apply plugin: 'dev.architectury.loom-no-remap'
 
 	dependencies {
+		// Unobfuscated since 26.1: the game's own names are the ones the code is written against,
+		// so there is no mappings line any more.
 		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
-		// Official Mojang mappings, which is also what NeoForge runs on.
-		mappings loom.officialMojangMappings()
 	}
 }
 
@@ -31,7 +29,14 @@ allprojects {
 	group = rootProject.mod_group_id
 
 	repositories {
-		maven { name = 'TerraformersMC'; url = 'https://maven.terraformersmc.com/releases' }  // EMI
+		// EMI. 26.x has no official EMI build, so the PF-EMI port comes from Modrinth's maven, which
+		// is only asked for Modrinth's own artifacts.
+		exclusiveContent {
+			forRepository {
+				maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
+			}
+			filter { includeGroup 'maven.modrinth' }
+		}
 		maven { name = 'NeoForged';      url = 'https://maven.neoforged.net/releases' }
 		maven { name = 'Xander';         url = 'https://maven.isxander.dev/releases' }         // YACL
 		// YACL's json parsers, which it ships jar-in-jar. Needed only to run the dev client;
@@ -59,6 +64,9 @@ allprojects {
 				fabric_minecraft_range : rootProject.fabric_minecraft_range,
 				loader_version_range   : rootProject.loader_version_range,
 				emi_version_range      : rootProject.emi_version_range,
+				emi_fabric_range       : rootProject.emi_fabric_range,
+				java_version           : rootProject.java_version,
+				fabric_loader_version  : rootProject.fabric_loader_version,
 				mod_id                 : rootProject.mod_id,
 				mod_name               : rootProject.mod_name,
 				mod_license            : rootProject.mod_license,

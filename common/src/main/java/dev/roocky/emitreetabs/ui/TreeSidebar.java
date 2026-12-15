@@ -1,5 +1,7 @@
 package dev.roocky.emitreetabs.ui;
 
+import dev.emi.emi.input.EmiInput;
+
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -18,11 +20,11 @@ import dev.roocky.emitreetabs.ui.SidebarLayout.Slot;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.bom.ProgressState;
 import net.minecraft.ChatFormatting;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -137,7 +139,7 @@ public final class TreeSidebar {
 
 	// --------------------------------------------------------------- drawing
 
-	public static void render(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	public static void render(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (!active(screen)) {
 			return;
 		}
@@ -170,14 +172,14 @@ public final class TreeSidebar {
 			TreeTabs.pollProgress(first, last);
 		}
 
-		graphics.pose().pushPose();
-		graphics.pose().scale((float) scale.factor, (float) scale.factor, 1f);
+		graphics.pose().pushMatrix();
+		graphics.pose().scale((float) scale.factor, (float) scale.factor);
 		if (TreeTabsConfig.sidebarFrame) {
 			panel(graphics, l.panel);
 		}
 		drawGrip(graphics, l, mouseX, mouseY);
 
-		// GuiGraphics scissor coordinates ignore the pose on 1.21.1.
+		// GuiGraphicsExtractor scissor coordinates ignore the pose on 1.21.1.
 		Rect clip = scale.toScreen(l.viewport);
 		graphics.enableScissor(clip.x(), clip.y(), clip.x() + clip.width(), clip.y() + clip.height());
 
@@ -201,7 +203,7 @@ public final class TreeSidebar {
 		graphics.disableScissor();
 
 		drawToolbar(graphics, l, mouseX, mouseY);
-		graphics.pose().popPose();
+		graphics.pose().popMatrix();
 
 		if (hovered != null) {
 			tooltip(screen, graphics, font, l, rows, hovered, mouseX, mouseY);
@@ -217,7 +219,7 @@ public final class TreeSidebar {
 	 * row's place" rather than "go in that gap" — a line would be promising something else. So the
 	 * target row is outlined, and a group header is outlined the same way to say the tab joins it.
 	 */
-	private static void drawDropTarget(GuiGraphics g, SidebarLayout l, SidebarRows.Result rows) {
+	private static void drawDropTarget(GuiGraphicsExtractor g, SidebarLayout l, SidebarRows.Result rows) {
 		int row = rowAtY(l, dragY);
 		if (SidebarDrag.resolve(rows, dragTab, row, TreeTabs.count()) == null) {
 			return;
@@ -236,7 +238,7 @@ public final class TreeSidebar {
 		int y = last == null ? l.viewport.y()
 				: Math.min(last.bounds().y() + last.bounds().height() + SidebarLayout.ROW_GAP,
 						l.viewport.y() + l.viewport.height() - 2);
-		g.fill(l.viewport.x(), y, l.viewport.x() + l.viewport.width(), y + 2, TabPalette.ACCENT);
+		Gfx.fill(g, l.viewport.x(), y, l.viewport.x() + l.viewport.width(), y + 2, TabPalette.ACCENT);
 	}
 
 	/**
@@ -261,7 +263,7 @@ public final class TreeSidebar {
 	 * <p>Worth the lines: a button with a drawn icon and no tooltip is a button you have to click
 	 * to find out about, and one of these creates something.
 	 */
-	private static void toolbarTooltip(Screen screen, GuiGraphics g, Font font, SidebarLayout l,
+	private static void toolbarTooltip(Screen screen, GuiGraphicsExtractor g, Font font, SidebarLayout l,
 			int mouseX, int mouseY) {
 		List<Component> lines = new ArrayList<>();
 		if (TreeTabs.count() > 0 && l.toolbarFits(l.newGroupButton())
@@ -325,7 +327,7 @@ public final class TreeSidebar {
 	 * Three short bars on the inner edge: the handle that resizes the panel, and on an unpinned
 	 * panel the part that stays on screen to say where it went.
 	 */
-	private static void drawGrip(GuiGraphics g, SidebarLayout l, int mouseX, int mouseY) {
+	private static void drawGrip(GuiGraphicsExtractor g, SidebarLayout l, int mouseX, int mouseY) {
 		Rect h = l.resizeHandle();
 		boolean lit = resizing || l.revealed && h.contains(mouseX, mouseY);
 		int colour = lit ? EmiSkin.TEXT : EmiSkin.TEXT_DIM;
@@ -333,23 +335,23 @@ public final class TreeSidebar {
 		int top = h.y() + h.height() / 2 - 14;
 		for (int i = 0; i < 3; i++) {
 			int y = top + i * 10;
-			g.fill(x, y, x + 2, y + 8, colour);
+			Gfx.fill(g, x, y, x + 2, y + 8, colour);
 		}
 	}
 
 	/** EMI's own sidebar frame, so the panel matches the item list beside it under any pack. */
-	private static void panel(GuiGraphics g, Rect r) {
+	private static void panel(GuiGraphicsExtractor g, Rect r) {
 		EmiSkin.sidebarPanel(g, r.x(), r.y(), r.width(), r.height());
 	}
 
-	private static void outline(GuiGraphics g, Rect r, int colour) {
-		g.fill(r.x(), r.y(), r.x() + r.width(), r.y() + 1, colour);
-		g.fill(r.x(), r.y() + r.height() - 1, r.x() + r.width(), r.y() + r.height(), colour);
-		g.fill(r.x(), r.y(), r.x() + 1, r.y() + r.height(), colour);
-		g.fill(r.x() + r.width() - 1, r.y(), r.x() + r.width(), r.y() + r.height(), colour);
+	private static void outline(GuiGraphicsExtractor g, Rect r, int colour) {
+		Gfx.fill(g, r.x(), r.y(), r.x() + r.width(), r.y() + 1, colour);
+		Gfx.fill(g, r.x(), r.y() + r.height() - 1, r.x() + r.width(), r.y() + r.height(), colour);
+		Gfx.fill(g, r.x(), r.y(), r.x() + 1, r.y() + r.height(), colour);
+		Gfx.fill(g, r.x() + r.width() - 1, r.y(), r.x() + r.width(), r.y() + r.height(), colour);
 	}
 
-	private static void drawTab(GuiGraphics g, Font font, SidebarLayout l, Slot s, int tabIndex,
+	private static void drawTab(GuiGraphicsExtractor g, Font font, SidebarLayout l, Slot s, int tabIndex,
 			boolean hovered, int mouseX, int mouseY) {
 		TreeTab tab = TreeTabs.tab(tabIndex);
 		if (tab == null) {
@@ -371,7 +373,7 @@ public final class TreeSidebar {
 		// State on the leading edge, not a corner pip: down a column a stripe reads at a glance.
 		// Inside the border, so the pack's edge stays whole.
 		int inset = isActive ? 3 : 1;
-		g.fill(b.x() + inset, b.y() + inset, b.x() + inset + 2, b.y() + b.height() - inset,
+		Gfx.fill(g, b.x() + inset, b.y() + inset, b.x() + inset + 2, b.y() + b.height() - inset,
 				progressColour(tab));
 
 		EmiIngredient icon = tab.icon();
@@ -383,7 +385,7 @@ public final class TreeSidebar {
 		Set<RowAction> shown = hovered ? EnumSet.allOf(RowAction.class) : EnumSet.noneOf(RowAction.class);
 		int budget = l.labelBudget(s, shown);
 		if (budget > 6 && !RowName.editingTab(tabIndex)) {
-			g.drawString(font, tab.trimmedLabel(font, budget),
+			Gfx.text(g, font, tab.trimmedLabel(font, budget),
 					SidebarLayout.labelStart(b, false), b.y() + (b.height() - 8) / 2,
 					isActive ? EmiSkin.TEXT : EmiSkin.TEXT_DIM, true);
 		}
@@ -394,11 +396,11 @@ public final class TreeSidebar {
 
 		// A parked group's trees are dimmed, because they have stopped asking for materials.
 		if (TreeTabs.isParked(tab)) {
-			g.fill(b.x(), b.y(), b.x() + b.width(), b.y() + b.height(), TabPalette.PARKED);
+			Gfx.fill(g, b.x(), b.y(), b.x() + b.width(), b.y() + b.height(), TabPalette.PARKED);
 		}
 	}
 
-	private static void drawGroup(GuiGraphics g, Font font, SidebarLayout l, Slot s,
+	private static void drawGroup(GuiGraphicsExtractor g, Font font, SidebarLayout l, Slot s,
 			boolean hovered, int mouseX, int mouseY) {
 		TabGroup group = TreeTabs.group(s.row().groupIndex());
 		if (group == null) {
@@ -412,7 +414,7 @@ public final class TreeSidebar {
 		if (hovered) {
 			EmiSkin.highlight(g, b.x(), b.y(), b.width(), b.height());
 		}
-		g.fill(b.x(), b.y(), b.x() + 3, b.y() + b.height(), group.colour);
+		Gfx.fill(g, b.x(), b.y(), b.x() + 3, b.y() + b.height(), group.colour);
 
 		Rect c = s.collapse();
 		Icons.centred(g, group.collapsed ? Icons.CARET_RIGHT : Icons.CARET_DOWN,
@@ -427,7 +429,7 @@ public final class TreeSidebar {
 
 		int budget = l.labelBudget(s, shown);
 		if (budget > 6 && !RowName.editingGroup(group.id)) {
-			g.drawString(font, trim(font, group.name, budget),
+			Gfx.text(g, font, trim(font, group.name, budget),
 					SidebarLayout.labelStart(b, true), b.y() + (b.height() - 8) / 2,
 					group.parked ? EmiSkin.TEXT_DIM : EmiSkin.TEXT, true);
 		}
@@ -452,7 +454,7 @@ public final class TreeSidebar {
 	 * as one row and not as a toolbar. The one under the pointer brightens; × turns red, as on the
 	 * strip.
 	 */
-	private static void drawActions(GuiGraphics g, SidebarLayout l, Slot s, Set<RowAction> shown,
+	private static void drawActions(GuiGraphicsExtractor g, SidebarLayout l, Slot s, Set<RowAction> shown,
 			Set<RowAction> lit, int mouseX, int mouseY) {
 		RowAction pointed = l.actionAt(s, mouseX, mouseY);
 		for (Action a : s.actions()) {
@@ -481,14 +483,14 @@ public final class TreeSidebar {
 	}
 
 	/** The square at a row's right end: a count at rest, the crafting toggle under the cursor. */
-	private static void marker(GuiGraphics g, Font font, Rect r, String count,
+	private static void marker(GuiGraphicsExtractor g, Font font, Rect r, String count,
 			boolean crafting, boolean hovered) {
 		boolean lit = crafting || hovered;
 		// An EMI slot, filled with the crafting colour while lit. The colour is status, so it stays
 		// ours; the well around it is the pack's.
 		EmiSkin.slot(g, r.x(), r.y(), r.width(), r.height());
 		if (lit) {
-			g.fill(r.x() + 1, r.y() + 1, r.x() + r.width() - 1, r.y() + r.height() - 1, TabPalette.CRAFTING);
+			Gfx.fill(g, r.x() + 1, r.y() + 1, r.x() + r.width() - 1, r.y() + r.height() - 1, TabPalette.CRAFTING);
 		}
 		int ink = lit ? TabPalette.INK_ON_LIT : EmiSkin.TEXT;
 		if (hovered) {
@@ -498,15 +500,15 @@ public final class TreeSidebar {
 		} else {
 			int w = font.width(count);
 			float fit = Math.min(1f, (r.width() - 2f) / Math.max(1, w));
-			g.pose().pushPose();
-			g.pose().translate(r.x() + (r.width() - w * fit) / 2f, r.y() + (r.height() - 8 * fit) / 2f, 0);
-			g.pose().scale(fit, fit, 1f);
-			g.drawString(font, count, 0, 0, ink, !lit);
-			g.pose().popPose();
+			g.pose().pushMatrix();
+			g.pose().translate(r.x() + (r.width() - w * fit) / 2f, r.y() + (r.height() - 8 * fit) / 2f);
+			g.pose().scale(fit, fit);
+			Gfx.text(g, font, count, 0, 0, ink, !lit);
+			g.pose().popMatrix();
 		}
 	}
 
-	private static void drawToolbar(GuiGraphics g, SidebarLayout l, int mouseX, int mouseY) {
+	private static void drawToolbar(GuiGraphicsExtractor g, SidebarLayout l, int mouseX, int mouseY) {
 		Rect bar = l.toolbar;
 		if (TreeTabsConfig.sidebarFrame) {
 			EmiSkin.inset(g, bar.x(), bar.y(), bar.width(), bar.height());
@@ -542,7 +544,7 @@ public final class TreeSidebar {
 		button(g, all, Icons.CRAFT_ALL, all.contains(mouseX, mouseY), TreeTabs.craftingCount() > 0);
 	}
 
-	private static void button(GuiGraphics g, Rect r, Icons.Sprite icon,
+	private static void button(GuiGraphicsExtractor g, Rect r, Icons.Sprite icon,
 			boolean hovered, boolean lit) {
 		// EMI's button, in its own hover state. Lit says "attend to this", which is status and so a
 		// colour of ours on the icon rather than a different button.
@@ -551,7 +553,7 @@ public final class TreeSidebar {
 				lit ? TabPalette.CRAFTING : hovered ? EmiSkin.TEXT : EmiSkin.TEXT_DIM);
 	}
 
-	private static void tooltip(Screen screen, GuiGraphics g, Font font, SidebarLayout l,
+	private static void tooltip(Screen screen, GuiGraphicsExtractor g, Font font, SidebarLayout l,
 			SidebarRows.Result rows, Slot s, int mouseX, int mouseY) {
 		List<Component> lines = new ArrayList<>();
 		RowAction pointed = l.actionAt(s, mouseX, mouseY);
@@ -737,7 +739,7 @@ public final class TreeSidebar {
 				click();
 				// Right click parks. Shift right click works on this phase alone, setting the rest
 				// aside, which is the whole workflow in one gesture.
-				if (Screen.hasShiftDown()) {
+				if (EmiInput.isShiftDown()) {
 					TreeTabs.parkAllExcept(id);
 				} else {
 					TreeTabs.setParked(id, !group.parked);
@@ -760,7 +762,7 @@ public final class TreeSidebar {
 			click();
 			// The marker shows the batch count, so control-clicking it edits that number, while a
 			// plain click toggles crafting. One square, and the modifier acts on what it displays.
-			if (Screen.hasControlDown()) {
+			if (EmiInput.isControlDown()) {
 				openBatchInput(screen, tabIndex, s);
 			} else {
 				TreeTabs.toggleCrafting(tabIndex);
@@ -863,9 +865,7 @@ public final class TreeSidebar {
 	 */
 	public static void tickDrag(Screen screen) {
 		if (resizing) {
-			long window = Minecraft.getInstance().getWindow().getWindow();
-			if (!active(screen)
-					|| GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_RELEASE) {
+			if (!active(screen) || !Gfx.leftButtonHeld()) {
 				// Saved once, on release: writing the file on every frame of a drag would be a
 				// disk write per frame for a value only the last frame decides.
 				resizing = false;
@@ -883,8 +883,7 @@ public final class TreeSidebar {
 			dragging = false;
 			return;
 		}
-		long window = Minecraft.getInstance().getWindow().getWindow();
-		if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_RELEASE) {
+		if (Gfx.leftButtonHeld()) {
 			return;
 		}
 		if (dragging) {
@@ -927,7 +926,7 @@ public final class TreeSidebar {
 
 	/** Opens the recipe-choices screen, from the toolbar button or from the keybind. */
 	public static void openChoices(Screen screen) {
-		Minecraft.getInstance().setScreen(new RecipeChoicesScreen(screen));
+		Minecraft.getInstance().gui.setScreen(new RecipeChoicesScreen(screen));
 	}
 
 	/**

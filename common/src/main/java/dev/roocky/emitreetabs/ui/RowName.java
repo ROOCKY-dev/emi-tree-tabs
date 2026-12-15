@@ -5,11 +5,11 @@ import dev.roocky.emitreetabs.tab.TreeTab;
 import dev.roocky.emitreetabs.tab.TreeTabs;
 import dev.roocky.emitreetabs.ui.SidebarLayout.Rect;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * Typing a row's name, in place on the row itself — a phase header or a tab.
@@ -110,9 +110,9 @@ public final class RowName {
 		}
 	}
 
-	public static void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	public static void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (box != null) {
-			box.render(graphics, mouseX, mouseY, delta);
+			box.extractRenderState(graphics, mouseX, mouseY, delta);
 		}
 	}
 
@@ -121,7 +121,7 @@ public final class RowName {
 		if (box == null) {
 			return false;
 		}
-		if (box.mouseClicked(mouseX, mouseY, button)) {
+		if (box.mouseClicked(Gfx.click(mouseX, mouseY, button), false)) {
 			return true;
 		}
 		// Clicking away keeps what was typed. Losing a name to a stray click would be worse than
@@ -134,16 +134,16 @@ public final class RowName {
 		if (box == null) {
 			return false;
 		}
-		if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 			commit(screen);
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			// Escape abandons the edit rather than closing the tree screen behind it.
 			close(screen);
 			return true;
 		}
-		return box.keyPressed(keyCode, scanCode, modifiers) || box.canConsumeInput();
+		return box.keyPressed(Gfx.key(keyCode, scanCode, modifiers)) || box.canConsumeInput();
 	}
 
 	public static void reset() {

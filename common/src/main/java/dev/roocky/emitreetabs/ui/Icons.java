@@ -1,9 +1,8 @@
 package dev.roocky.emitreetabs.ui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 /**
  * The drawn icons, and the one way to paint them.
@@ -23,8 +22,8 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class Icons {
 
-	private static final ResourceLocation SHEET =
-			ResourceLocation.fromNamespaceAndPath("emitreetabs", "textures/gui/icons.png");
+	private static final Identifier SHEET =
+			Identifier.fromNamespaceAndPath("emitreetabs", "textures/gui/icons.png");
 	private static final int SHEET_WIDTH = 64;
 	private static final int SHEET_HEIGHT = 64;
 
@@ -66,28 +65,17 @@ public final class Icons {
 	}
 
 	/** Paints a sprite with its top-left at {@code (x, y)}, tinted. */
-	public static void draw(GuiGraphics graphics, Sprite sprite, int x, int y, int argb) {
-		int alpha = (argb >>> 24) & 0xFF;
+	public static void draw(GuiGraphicsExtractor graphics, Sprite sprite, int x, int y, int argb) {
 		// The palettes in this package are written 0xAARRGGBB, but a bare 0xRRGGBB would otherwise
 		// paint nothing at all, which is a hard bug to see. Treat a missing alpha as opaque.
-		float a = alpha == 0 ? 1f : alpha / 255f;
-		RenderSystem.enableBlend();
-		RenderSystem.defaultBlendFunc();
-		graphics.setColor(((argb >> 16) & 0xFF) / 255f, ((argb >> 8) & 0xFF) / 255f,
-				(argb & 0xFF) / 255f, a);
-		graphics.blit(SHEET, x, y, sprite.u(), sprite.v(), sprite.width(), sprite.height(),
-				SHEET_WIDTH, SHEET_HEIGHT);
-		graphics.setColor(1f, 1f, 1f, 1f);
-		RenderSystem.disableBlend();
+		//
+		// 26.x tints a blit through its colour argument and blends on the textured pipeline by
+		// itself, so the old setColor and RenderSystem blend calls around it are simply gone.
+		graphics.blit(RenderPipelines.GUI_TEXTURED, SHEET, x, y, sprite.u(), sprite.v(),
+				sprite.width(), sprite.height(), SHEET_WIDTH, SHEET_HEIGHT, Gfx.argb(argb));
 	}
 
-	/**
-	 * Paints a sprite centred in a box.
-	 *
-	 * <p>Which is the whole point of drawing them: a glyph sits on a text baseline and has to be
-	 * nudged by hand per control, and every one of those nudges was a different magic number.
-	 */
-	public static void centred(GuiGraphics graphics, Sprite sprite, int x, int y,
+	public static void centred(GuiGraphicsExtractor graphics, Sprite sprite, int x, int y,
 			int width, int height, int argb) {
 		draw(graphics, sprite, x + (width - sprite.width()) / 2, y + (height - sprite.height()) / 2,
 				argb);

@@ -8,7 +8,7 @@ import dev.roocky.emitreetabs.tab.TreeTab;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -87,32 +87,36 @@ public final class RecipeChoicesScreen extends Screen {
 	}
 
 	/**
-	 * Drawn by {@link #render} itself, first, rather than by {@code super.render}.
+	 * Drawn by {@link #extractRenderState} itself, first, rather than by the framework.
 	 *
 	 * <p>Since 1.20.2 {@code Screen.render} paints the background on its own, and this screen calls
 	 * {@code super.render} <em>last</em> so the buttons land on top of the rows. Left alone that
 	 * would paint the background over everything already drawn — and in 1.21 the background is a
 	 * blur, which throws "Can only blur once per frame" the second time it runs in one frame.
+	 *
+	 * <p>On 26.x ({@code render} is now {@code extractRenderState}) the framework may draw the
+	 * background before the screen rather than inside it. Keeping the hook empty and drawing it
+	 * here works whichever way round that is: the background is drawn exactly once, first.
 	 */
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		super.renderBackground(g, mouseX, mouseY, delta);
-		g.drawCenteredString(font, title, width / 2, MARGIN, TabPalette.TEXT);
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		super.extractBackground(g, mouseX, mouseY, delta);
+		Gfx.centred(g, font, title, width / 2, MARGIN, TabPalette.TEXT);
 
 		if (conflicts.isEmpty()) {
-			g.drawCenteredString(font, Component.translatable("emi.tree_tabs.choices.none"),
+			Gfx.centred(g, font, Component.translatable("emi.tree_tabs.choices.none"),
 					width / 2, height / 2 - 10, TabPalette.TEXT_DIM);
-			g.drawCenteredString(font, Component.translatable("emi.tree_tabs.choices.none.desc"),
+			Gfx.centred(g, font, Component.translatable("emi.tree_tabs.choices.none.desc"),
 					width / 2, height / 2 + 4, TabPalette.PROGRESS_NONE);
-			super.render(g, mouseX, mouseY, delta);
+			super.extractRenderState(g, mouseX, mouseY, delta);
 			return;
 		}
 
-		g.drawCenteredString(font,
+		Gfx.centred(g, font,
 				Component.translatable("emi.tree_tabs.choices.summary", conflicts.size()),
 				width / 2, MARGIN + 14, TabPalette.TEXT_DIM);
 
@@ -124,17 +128,17 @@ public final class RecipeChoicesScreen extends Screen {
 			y = drawConflict(g, conflict, y, top, bottom);
 		}
 		g.disableScissor();
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 	}
 
-	private int drawConflict(GuiGraphics g, RecipeChoices.Conflict conflict, int y,
+	private int drawConflict(GuiGraphicsExtractor g, RecipeChoices.Conflict conflict, int y,
 			int top, int bottom) {
 		if (y + ROW > top && y < bottom) {
 			EmiSkin.inset(g, MARGIN, y, width - MARGIN * 2, ROW - 2);
 			conflict.ingredient().render(g, MARGIN + 4, y + 3, 0f, EmiIngredient.RENDER_ICON);
-			g.drawString(font, name(conflict.ingredient()), MARGIN + 4 + SLOT + 6, y + 8,
+			Gfx.text(g, font, name(conflict.ingredient()), MARGIN + 4 + SLOT + 6, y + 8,
 					EmiSkin.TEXT, true);
-			g.drawString(font, Component.translatable("emi.tree_tabs.choices.ways",
+			Gfx.text(g, font, Component.translatable("emi.tree_tabs.choices.ways",
 							conflict.options().size()).withStyle(ChatFormatting.GRAY),
 					MARGIN + 4 + SLOT + 6 + font.width(name(conflict.ingredient())) + 8, y + 8,
 					EmiSkin.TEXT_DIM, true);
@@ -150,7 +154,7 @@ public final class RecipeChoicesScreen extends Screen {
 		return y + 6;
 	}
 
-	private void drawOption(GuiGraphics g, RecipeChoices.Option option, int y) {
+	private void drawOption(GuiGraphicsExtractor g, RecipeChoices.Option option, int y) {
 		int x = MARGIN + 20;
 		// The recipe's inputs, because that is what tells two ways of making the same thing apart.
 		// Its output is the ingredient named on the row above and would say nothing.
@@ -167,7 +171,7 @@ public final class RecipeChoicesScreen extends Screen {
 			// width, not a guessed constant - 60px was narrower than the words and the tree names
 			// were drawn straight through them.
 			Component raw = Component.translatable("emi.tree_tabs.choices.raw");
-			g.drawString(font, raw, x, y + 5, TabPalette.PROGRESS_NONE, false);
+			Gfx.text(g, font, raw, x, y + 5, TabPalette.PROGRESS_NONE, false);
 			x += font.width(raw);
 		} else {
 			for (EmiIngredient in : inputs) {
@@ -175,7 +179,7 @@ public final class RecipeChoicesScreen extends Screen {
 				x += SLOT;
 			}
 		}
-		g.drawString(font, trees(option), x + 10, y + 5, TabPalette.TEXT_DIM, false);
+		Gfx.text(g, font, trees(option), x + 10, y + 5, TabPalette.TEXT_DIM, false);
 	}
 
 	/** Which trees use this way, by name, because "3 trees" does not tell you which three. */
@@ -211,7 +215,7 @@ public final class RecipeChoicesScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override
