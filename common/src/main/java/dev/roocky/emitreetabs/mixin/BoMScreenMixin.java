@@ -130,6 +130,17 @@ public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
 		}
 	}
 
+	/**
+	 * EMI's own click handling folds branches, picks recipes and sets the ideal batch count without
+	 * telling anyone. RETURN, not TAIL: the method returns from several places. A click this mod
+	 * handled was cancelled at HEAD and never gets here.
+	 */
+	@Inject(method = "mouseClicked(DDI)Z", at = @At("RETURN"))
+	private void emitreetabs$afterMouseClicked(double mouseX, double mouseY, int button,
+			CallbackInfoReturnable<Boolean> cir) {
+		TreeTabs.onTreeScreenInput();
+	}
+
 	@Inject(method = "mouseDragged(DDIDD)Z", at = @At("HEAD"), cancellable = true)
 	private void emitreetabs$mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY,
 			CallbackInfoReturnable<Boolean> cir) {
@@ -145,6 +156,13 @@ public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
 		if (TabUi.mouseScrolled(this, mouseX, mouseY, amount)) {
 			cir.setReturnValue(true);
 		}
+	}
+
+	/** EMI's batch scroll changes {@code BoM.tree.batches} in place. */
+	@Inject(method = "mouseScrolled(DDDD)Z", at = @At("RETURN"))
+	private void emitreetabs$afterMouseScrolled(double mouseX, double mouseY, double scrollX, double amount,
+			CallbackInfoReturnable<Boolean> cir) {
+		TreeTabs.onTreeScreenInput();
 	}
 
 	@Inject(method = "keyPressed(III)Z", at = @At("HEAD"), cancellable = true)
