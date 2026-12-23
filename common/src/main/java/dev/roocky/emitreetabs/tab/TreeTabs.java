@@ -237,9 +237,10 @@ public final class TreeTabs {
 				return;
 			}
 		}
-		TABS.add(new TreeTab(tree));
+		TreeTab adopted = new TreeTab(tree);
+		TABS.add(adopted);
 		active = TABS.size() - 1;
-		markDirty();
+		markDirty(feeds(adopted));
 	}
 
 	public static void select(int index) {
@@ -281,7 +282,7 @@ public final class TreeTabs {
 		} else {
 			active = TABS.indexOf(previouslyActive);
 		}
-		markDirty();
+		markDirty(feeds(removed));
 	}
 
 	/**
@@ -356,9 +357,12 @@ public final class TreeTabs {
 		}
 		to = Math.max(0, Math.min(to, TABS.size() - 1));
 		TreeTab previouslyActive = activeTab();
-		TABS.add(to, TABS.remove(from));
+		TreeTab moved = TABS.remove(from);
+		TABS.add(to, moved);
 		active = TABS.indexOf(previouslyActive);
-		markDirty();
+		// Trees are costed in tab order against a shrinking stock pool, so order changes the list
+		// only when the moved tree and at least one other tree both feed it.
+		markDirty(feeds(moved) && feedingCount() > 1);
 	}
 
 	/** Flips one tree between viewing and crafting without closing or switching to it. */
@@ -446,6 +450,8 @@ public final class TreeTabs {
 		BoM.tree = tab == null ? null : tab.tree;
 		// Each tab remembers whether you were viewing or building it.
 		BoM.craftingMode = tab != null && tab.craftingMode;
+		// So the first click on the newly shown tree is not mistaken for an edit.
+		editFingerprint = tab == null || tab.tree == null ? 0 : fingerprint(tab.tree);
 		applyViewport();
 		recalculate();
 	}
@@ -574,9 +580,15 @@ public final class TreeTabs {
 				all.add(saved);
 			}
 		}
-		// Repeated failed restores must not let this grow without bound.
-		if (all.size() > TreeTabsConfig.maxTabs) {
-			all = new ArrayList<>(all.subList(0, TreeTabsConfig.maxTabs));
+		// Repeated failed restores must not let this grow without bound. The cap never goes below
+		// the number of open tabs: lowering maxTabs in the settings used to cut the open tabs past
+		// the new limit out of the saved file with no trace. Anything cut is kept as rejected.
+		int cap = Math.max(TreeTabsConfig.maxTabs, TABS.size());
+		if (all.size() > cap) {
+			int requested = all.size();
+			List<JsonObject> dropped = new ArrayList<>(all.subList(cap, all.size()));
+			all = new ArrayList<>(all.subList(0, cap));
+			keepRejected(dropped, requested);
 		}
 		return all;
 	}
@@ -617,6 +629,15 @@ public final class TreeTabs {
 	 * {@code EmiRecipe} instance the old trees were pointing at.
 	 */
 	public static void onEmiReload() {
+		// EMI calls BoM.reload() from its own reload worker thread, while the render thread walks
+		// TABS every frame. Clearing and rebuilding the list there could throw a
+		// ConcurrentModificationException mid-frame. tryRestore already waits for EMI to finish
+		// loading, so doing the work a moment later on the client thread loses nothing.
+		Minecraft client = Minecraft.getInstance();
+		if (!client.isSameThread()) {
+			client.execute(TreeTabs::onEmiReload);
+			return;
+		}
 		if (!TreeTabsConfig.enabled) {
 			return;
 		}
@@ -686,6 +707,9 @@ public final class TreeTabs {
 		TABS.addAll(rebuilt);
 		active = TABS.isEmpty() ? -1 : Math.max(0, Math.min(wantedAfterRestore, TABS.size() - 1));
 		BoM.tree = activeTab() == null ? null : activeTab().tree;
+		// syncActiveCraftingMode copies the global flag onto the tab every frame, so a stale global
+		// left over from another world would silently take the restored tab out of crafting mode.
+		BoM.craftingMode = activeTab() != null && activeTab().craftingMode;
 		if (!rejected.isEmpty()) {
 			keepRejected(rejected, requested);
 		}
@@ -906,7 +930,8 @@ public final class TreeTabs {
 				? Component.translatable("emi.tree_tabs.group.default", GROUPS.size() + 1).getString()
 				: name, TabGroup.colourFor(GROUPS.size()));
 		GROUPS.add(group);
-		markDirty();
+		// An empty phase changes nothing the crafting list reads.
+		markSaveDirty();
 		return group;
 	}
 
@@ -924,9 +949,11 @@ public final class TreeTabs {
 		if (tab == null) {
 			return null;
 		}
+		boolean fedBefore = feeds(tab);
 		TabGroup group = createGroup(null);
 		tab.groupId = group.id;
-		markDirty();
+		// A new phase is never parked, so this only matters if the tree was in a parked one.
+		markDirty(fedBefore != feeds(tab));
 		return group;
 	}
 
@@ -939,7 +966,8 @@ public final class TreeTabs {
 				? Component.translatable("emi.tree_tabs.group.default", GROUPS.indexOf(group) + 1)
 						.getString()
 				: name.trim();
-		markDirty();
+		// Phase names only label the sidebar; the crafting list does not show them.
+		markSaveDirty();
 	}
 
 	/**
@@ -949,13 +977,16 @@ public final class TreeTabs {
 	 * label on trees rather than a container for them.
 	 */
 	public static void removeGroup(int id) {
+		TabGroup removing = group(id);
+		boolean wasParked = removing != null && removing.parked;
 		if (GROUPS.removeIf(g -> g.id == id)) {
 			for (TreeTab tab : TABS) {
 				if (tab.groupId == id) {
 					tab.groupId = -1;
 				}
 			}
-			markDirty();
+			// Its trees go back to feeding the list only if the phase had them parked.
+			markDirty(wasParked);
 		}
 	}
 
@@ -964,15 +995,17 @@ public final class TreeTabs {
 		if (tab == null || tab.groupId == groupId) {
 			return;
 		}
+		boolean fedBefore = feeds(tab);
 		tab.groupId = groupId >= 0 && group(groupId) != null ? groupId : -1;
-		markDirty();
+		// Moving between phases changes the list only when it parks or unparks the tree.
+		markDirty(fedBefore != feeds(tab));
 	}
 
 	public static void setCollapsed(int groupId, boolean collapsed) {
 		TabGroup g = group(groupId);
 		if (g != null && g.collapsed != collapsed) {
 			g.collapsed = collapsed;
-			markDirty();
+			markSaveDirty();
 		}
 	}
 
@@ -1095,6 +1128,96 @@ public final class TreeTabs {
 		structureVersion++;
 		dirty = true;
 		refreshCraftingList();
+	}
+
+	/**
+	 * {@link #markDirty()} when the change can alter the crafting list, otherwise only a save.
+	 *
+	 * <p>A full recount runs EMI's cost walk several times over every crafting tree, then rebuilds
+	 * both panels. Closing a tree you were only viewing, or moving one, used to pay that every time.
+	 */
+	private static void markDirty(boolean affectsCraftingList) {
+		if (affectsCraftingList) {
+			markDirty();
+		} else {
+			structureVersion++;
+			dirty = true;
+		}
+	}
+
+	/** Saves later, without a recount or a progress re-poll: for changes only the sidebar shows. */
+	private static void markSaveDirty() {
+		dirty = true;
+	}
+
+	/** Whether this tree contributes to the merged crafting list right now. */
+	private static boolean feeds(TreeTab tab) {
+		return tab != null && tab.craftingMode && !isParked(tab);
+	}
+
+	private static int feedingCount() {
+		int n = 0;
+		for (TreeTab tab : TABS) {
+			if (feeds(tab)) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	/** Cheap summary of what EMI's own tree screen can change on the active tree. */
+	private static long editFingerprint;
+
+	/**
+	 * Called after EMI's tree screen handles a click or scroll. Picking a recipe, folding a branch
+	 * and EMI's batch scroll or ideal-batch click all change the tree inside EMI's code, which never
+	 * told this mod: the tabs were not saved until the world closed and the crafting list stayed
+	 * stale until the inventory changed.
+	 */
+	public static void onTreeScreenInput() {
+		TreeTab tab = activeTab();
+		if (tab == null || tab.tree != BoM.tree || BoM.tree == null) {
+			return;
+		}
+		if (BoM.tree.batches > Formula.MAX) {
+			BoM.tree.batches = Formula.MAX;
+			BoM.tree.recalculate();
+		}
+		long print = fingerprint(BoM.tree);
+		if (print != editFingerprint) {
+			editFingerprint = print;
+			markDirty(feeds(tab));
+		}
+	}
+
+	/** Called when EMI records a resolution for the active tree. */
+	public static void onResolutionAdded() {
+		TreeTab tab = activeTab();
+		if (tab != null && tab.tree == BoM.tree) {
+			editFingerprint = BoM.tree == null ? 0 : fingerprint(BoM.tree);
+			markDirty(feeds(tab));
+		}
+	}
+
+	private static long fingerprint(MaterialTree tree) {
+		long h = tree.batches;
+		h = h * 31 + tree.resolutions.hashCode();
+		h = h * 31 + foldStates(tree.goal, 0);
+		return h;
+	}
+
+	private static int foldStates(MaterialNode node, int depth) {
+		if (node == null || depth > 64) {
+			return 0;
+		}
+		// EXPANDED, COLLAPSED and IGNORED all cost differently, so the ordinal is what counts.
+		int n = node.state == null ? 0 : node.state.ordinal() + 1;
+		if (node.children != null) {
+			for (MaterialNode child : node.children) {
+				n = n * 7 + foldStates(child, depth + 1);
+			}
+		}
+		return n;
 	}
 
 	/**

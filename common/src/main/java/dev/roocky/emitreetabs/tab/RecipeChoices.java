@@ -2,6 +2,7 @@ package dev.roocky.emitreetabs.tab;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
@@ -40,8 +41,9 @@ import dev.emi.emi.bom.MaterialTree;
  *
  * <p>So this asks rather than tells. Disagreement is not an event to be caught — it is a property
  * of the open trees, true until someone fixes it, and computable whenever anyone wants to look.
- * Nothing here runs unless the player opens the screen, and what it finds is the same whether they
- * look one second or one hour after the change that caused it.
+ * Nothing here acts on its own: it only reads the trees, when the screen opens and when the
+ * sidebar refreshes its badge (about once a second while the tree screen is open). What it finds
+ * is the same whether they look one second or one hour after the change that caused it.
  */
 public final class RecipeChoices {
 
@@ -81,8 +83,9 @@ public final class RecipeChoices {
 	/**
 	 * Every ingredient the open trees resolve differently, most contested first.
 	 *
-	 * <p>Pure: it reads the trees and changes nothing. Called when the screen opens and after each
-	 * change, never on a timer and never from an injection.
+	 * <p>Pure: it reads the trees and changes nothing. Called when the screen opens, after each
+	 * change, and about once a second by {@code TreeSidebar.choiceCount} for the badge. Never from
+	 * an injection.
 	 */
 	public static List<Conflict> scan() {
 		List<TreeTab> tabs = new ArrayList<>();
@@ -103,11 +106,19 @@ public final class RecipeChoices {
 			candidates.addAll(tab.tree.resolutions.keySet());
 		}
 
+		// One walk per tree, not one per tree per candidate. The sidebar badge runs this about once
+		// a second from the render thread, and a full walk per candidate made it a visible stall
+		// with many large trees open. EMI keys its own resolutions by EmiIngredient hash too.
+		Map<TreeTab, Set<EmiIngredient>> used = new IdentityHashMap<>();
+		for (TreeTab tab : tabs) {
+			used.put(tab, ingredients(tab.tree));
+		}
+
 		List<Conflict> out = new ArrayList<>();
 		for (EmiIngredient ingredient : candidates) {
 			Map<EmiRecipe, List<TreeTab>> byRecipe = new LinkedHashMap<>();
 			for (TreeTab tab : tabs) {
-				if (!uses(tab.tree, ingredient)) {
+				if (!used.get(tab).contains(ingredient)) {
 					continue;
 				}
 				// null is kept, not skipped: it means "gather it raw", and a tree that gathers
@@ -155,8 +166,8 @@ public final class RecipeChoices {
 			}
 			// A null recipe is EMI's own way of saying "no resolution, gather it", so applying
 			// "gathered" is the same call with a null.
+			// addResolution already recalculates the whole tree; a second pass only cost time.
 			tree.addResolution(ingredient, recipe);
-			tree.recalculate();
 			tab.labelVersion++;
 			changed++;
 		}
@@ -164,6 +175,29 @@ public final class RecipeChoices {
 			TreeTabs.markDirty();
 		}
 		return changed;
+	}
+
+	/** Every ingredient that has a node anywhere under the tree's goal. */
+	private static Set<EmiIngredient> ingredients(MaterialTree tree) {
+		Set<EmiIngredient> out = new HashSet<>();
+		Deque<MaterialNode> queue = new ArrayDeque<>();
+		Set<MaterialNode> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+		queue.add(tree.goal);
+		seen.add(tree.goal);
+		while (!queue.isEmpty()) {
+			MaterialNode node = queue.poll();
+			if (node.ingredient != null) {
+				out.add(node.ingredient);
+			}
+			if (node.children != null) {
+				for (MaterialNode child : node.children) {
+					if (child != null && seen.add(child)) {
+						queue.add(child);
+					}
+				}
+			}
+		}
+		return out;
 	}
 
 	/** Whether this tree has a node for the given ingredient anywhere under its goal. */

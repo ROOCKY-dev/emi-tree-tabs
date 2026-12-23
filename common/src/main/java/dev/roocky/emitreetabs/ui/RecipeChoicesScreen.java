@@ -18,8 +18,8 @@ import net.minecraft.network.chat.Component;
 /**
  * Shows where the open trees disagree about how to make something, and fixes it.
  *
- * <p>This is the whole of the feature's interface, and it is reached deliberately: a button that
- * appears in the sidebar only when there is a disagreement to look at. Nothing about it happens on
+ * <p>This is the whole of the feature's interface, and it is reached deliberately: a button in the
+ * sidebar toolbar that is always drawn and lights up when there is a disagreement to look at. Nothing about it happens on
  * its own, which is the point — the version this replaced announced itself whenever you picked a
  * recipe and then offered a keybind you had to already know.
  *
