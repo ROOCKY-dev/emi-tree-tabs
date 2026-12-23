@@ -196,7 +196,7 @@ public final class TreeTabs {
 	 * one replaces the older rather than queueing behind it.
 	 */
 	private static void toast(Component title, Component body) {
-		SystemToast.addOrUpdate(Minecraft.getInstance().gui.toastManager(),
+		SystemToast.addOrUpdate(Minecraft.getInstance().getToastManager(),
 				SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, body);
 	}
 
@@ -460,7 +460,7 @@ public final class TreeTabs {
 
 	private static TreeScreenHooks screen() {
 		Minecraft client = Minecraft.getInstance();
-		return client.gui.screen() instanceof TreeScreenHooks hooks ? hooks : null;
+		return client.screen instanceof TreeScreenHooks hooks ? hooks : null;
 	}
 
 	public static void captureViewport() {
@@ -488,7 +488,7 @@ public final class TreeTabs {
 		} else {
 			// Same framing EMI picks for a freshly opened tree.
 			screen.emitreetabs$offX(0);
-			screen.emitreetabs$offY(Minecraft.getInstance().gui.screen().height / -3.0);
+			screen.emitreetabs$offY(Minecraft.getInstance().screen.height / -3.0);
 			screen.emitreetabs$zoom(0);
 		}
 	}

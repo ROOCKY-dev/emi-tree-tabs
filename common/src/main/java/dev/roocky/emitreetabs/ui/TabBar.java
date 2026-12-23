@@ -669,7 +669,7 @@ public final class TabBar {
 	}
 
 	private static void clearRename() {
-		Screen screen = Minecraft.getInstance().gui.screen();
+		Screen screen = Minecraft.getInstance().screen;
 		if (screen != null && screen.getFocused() == renameBox) {
 			screen.setFocused(null);
 		}

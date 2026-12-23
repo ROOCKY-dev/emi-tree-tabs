@@ -926,7 +926,7 @@ public final class TreeSidebar {
 
 	/** Opens the recipe-choices screen, from the toolbar button or from the keybind. */
 	public static void openChoices(Screen screen) {
-		Minecraft.getInstance().gui.setScreen(new RecipeChoicesScreen(screen));
+		Minecraft.getInstance().setScreen(new RecipeChoicesScreen(screen));
 	}
 
 	/**

@@ -40,7 +40,7 @@ public final class ConfigScreenHook {
 		}
 		Screen screen = factory.apply(parent);
 		if (screen != null) {
-			Minecraft.getInstance().gui.setScreen(screen);
+			Minecraft.getInstance().setScreen(screen);
 		}
 	}
 }

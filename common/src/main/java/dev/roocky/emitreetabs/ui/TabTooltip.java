@@ -62,7 +62,7 @@ public final class TabTooltip {
 		// this call can land on top of it.
 		graphics.nextStratum();
 		graphics.tooltip(font, components, mouseX, mouseY,
-				new Positioner(screenWidth, screenHeight, avoid, anchorX), null, true);
+				new Positioner(screenWidth, screenHeight, avoid, anchorX), null);
 	}
 
 	/**

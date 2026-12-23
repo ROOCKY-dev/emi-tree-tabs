@@ -176,7 +176,7 @@ public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
 
 	@Inject(method = "keyPressed(Lnet/minecraft/client/input/KeyEvent;)Z", at = @At("HEAD"), cancellable = true)
 	private void emitreetabs$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-		if (TabUi.keyPressed(this, event.key(), event.keycode(), event.modifiers())) {
+		if (TabUi.keyPressed(this, event.key(), event.scancode(), event.modifiers())) {
 			cir.setReturnValue(true);
 		}
 	}
