@@ -1,13 +1,13 @@
 package dev.roocky.emitreetabs.ui;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import dev.roocky.emitreetabs.tab.Formula;
 import dev.roocky.emitreetabs.tab.TreeTab;
 import dev.roocky.emitreetabs.tab.TreeTabs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -100,7 +100,7 @@ public final class BatchInput {
 		return true;
 	}
 
-	public static void render(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	public static void render(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (box == null) {
 			return;
 		}
@@ -108,19 +108,19 @@ public final class BatchInput {
 		// EMI's panel, like the strip and the sidebar, so a resource pack restyles the popup too.
 		EmiSkin.panel(graphics, x, y, WIDTH, HEIGHT);
 
-		graphics.drawString(font, Component.translatable("emi.tree_tabs.batch.title"),
+		Gfx.text(graphics, font, Component.translatable("emi.tree_tabs.batch.title"),
 				x + 4, y + 4, EmiSkin.TEXT, true);
-		box.render(graphics, mouseX, mouseY, delta);
+		box.extractRenderState(graphics, mouseX, mouseY, delta);
 
 		// The preview. Only shown for an actual expression: echoing "256 = 256" is noise.
 		String text = box.getValue();
 		if (!Formula.isPlainNumber(text)) {
 			Formula.Result r = Formula.evaluate(text);
 			String line = r.ok() ? "= " + r.value() : r.error();
-			graphics.drawString(font, line, x + 4, y + HEIGHT - 10,
+			Gfx.text(graphics, font, line, x + 4, y + HEIGHT - 10,
 					r.ok() ? COLOR_GOOD : COLOR_BAD, true);
 		} else {
-			graphics.drawString(font, Component.translatable("emi.tree_tabs.batch.hint"),
+			Gfx.text(graphics, font, Component.translatable("emi.tree_tabs.batch.hint"),
 					x + 4, y + HEIGHT - 10, EmiSkin.TEXT_DIM, true);
 		}
 	}
@@ -129,7 +129,7 @@ public final class BatchInput {
 		if (box == null) {
 			return false;
 		}
-		if (box.mouseClicked(mouseX, mouseY, button)) {
+		if (box.mouseClicked(Gfx.click(mouseX, mouseY, button), false)) {
 			return true;
 		}
 		// A click anywhere else is a dismissal, not a commit — nothing should apply by accident.
@@ -141,15 +141,15 @@ public final class BatchInput {
 		if (box == null) {
 			return false;
 		}
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			close(screen);
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 			commit(screen);
 			return true;
 		}
-		box.keyPressed(keyCode, scanCode, modifiers);
+		box.keyPressed(Gfx.key(keyCode, scanCode, modifiers));
 		return true;
 	}
 

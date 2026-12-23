@@ -16,7 +16,7 @@ import dev.emi.emi.api.stack.serializer.EmiIngredientSerializer;
 import dev.emi.emi.bom.FoldState;
 import dev.emi.emi.bom.MaterialNode;
 import dev.emi.emi.bom.MaterialTree;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Turns a {@link TreeTab} into json and back.
@@ -34,7 +34,7 @@ public final class TabCodec {
 		if (tab.tree == null || tab.tree.goal == null || tab.tree.goal.recipe == null) {
 			return tab.snapshot;
 		}
-		ResourceLocation goalId = tab.tree.goal.recipe.getId();
+		Identifier goalId = tab.tree.goal.recipe.getId();
 		if (goalId == null) {
 			// A synthetic recipe with no id cannot be looked back up, so this tab is not persistable.
 			return null;
@@ -123,7 +123,7 @@ public final class TabCodec {
 			return null;
 		}
 		String rawGoal = string(obj, "goal");
-		ResourceLocation goalId = rawGoal == null ? null : tryId(rawGoal);
+		Identifier goalId = rawGoal == null ? null : tryId(rawGoal);
 		if (goalId == null) {
 			EmiTreeTabs.LOGGER.warn("[emitreetabs] a saved tab has no valid goal recipe: {}", obj.get("goal"));
 			return null;
@@ -200,7 +200,7 @@ public final class TabCodec {
 			return;
 		}
 		String rawRecipe = string(resolution, "recipe");
-		ResourceLocation id = rawRecipe == null ? null : tryId(rawRecipe);
+		Identifier id = rawRecipe == null ? null : tryId(rawRecipe);
 		EmiRecipe recipe = id == null ? null : EmiApi.getRecipeManager().getRecipe(id);
 		if (recipe == null) {
 			// Recipe vanished; leave this branch on EMI's default rather than blanking it.
@@ -268,9 +268,9 @@ public final class TabCodec {
 		}
 	}
 
-	private static ResourceLocation tryId(String raw) {
+	private static Identifier tryId(String raw) {
 		try {
-			return ResourceLocation.parse(raw);
+			return Identifier.parse(raw);
 		} catch (Exception e) {
 			return null;
 		}

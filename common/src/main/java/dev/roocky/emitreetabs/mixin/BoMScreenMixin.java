@@ -11,15 +11,21 @@ import dev.roocky.emitreetabs.tab.TreeTabs;
 import dev.roocky.emitreetabs.ui.TabUi;
 import dev.roocky.emitreetabs.ui.TreeScreenHooks;
 import dev.emi.emi.screen.BoMScreen;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
  * Puts the tab strip on EMI's recipe tree screen.
  *
- * <p>Members inherited from {@code Screen} are remapped as usual; EMI's own fields and methods are
- * marked {@code remap = false} because EMI ships unobfuscated.
+ * <p>On 26.x the game ships unobfuscated, so nothing here is remapped; the {@code remap = false}
+ * markers are kept only because they are harmless and keep this file close to the 1.21.1 one.
+ *
+ * <p>26.x passes clicks and key presses as event records instead of loose numbers. The handlers
+ * unpack them at the door, so {@link TabUi} and everything behind it keeps one plain-number input
+ * path and does not care which game version called it.
  */
 @Mixin(BoMScreen.class)
 public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
@@ -103,8 +109,9 @@ public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
 
 	// ---------------------------------------------------------------- drawing
 
-	@Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", at = @At("TAIL"))
-	private void emitreetabs$render(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+	/** 26.x split drawing into "extract what to draw" and a later render pass; this is the former. */
+	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At("TAIL"))
+	private void emitreetabs$render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 		TabUi.render(this, graphics, mouseX, mouseY, delta);
 	}
 
@@ -122,10 +129,11 @@ public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
 
 	// ------------------------------------------------------------------ input
 
-	@Inject(method = "mouseClicked(DDI)Z", at = @At("HEAD"), cancellable = true)
-	private void emitreetabs$mouseClicked(double mouseX, double mouseY, int button,
+	@Inject(method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z", at = @At("HEAD"),
+			cancellable = true)
+	private void emitreetabs$mouseClicked(MouseButtonEvent event, boolean doubleClick,
 			CallbackInfoReturnable<Boolean> cir) {
-		if (TabUi.mouseClicked(this, mouseX, mouseY, button)) {
+		if (TabUi.mouseClicked(this, event.x(), event.y(), event.button())) {
 			cir.setReturnValue(true);
 		}
 	}
@@ -135,16 +143,17 @@ public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
 	 * telling anyone. RETURN, not TAIL: the method returns from several places. A click this mod
 	 * handled was cancelled at HEAD and never gets here.
 	 */
-	@Inject(method = "mouseClicked(DDI)Z", at = @At("RETURN"))
-	private void emitreetabs$afterMouseClicked(double mouseX, double mouseY, int button,
+	@Inject(method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z", at = @At("RETURN"))
+	private void emitreetabs$afterMouseClicked(MouseButtonEvent event, boolean doubleClick,
 			CallbackInfoReturnable<Boolean> cir) {
 		TreeTabs.onTreeScreenInput();
 	}
 
-	@Inject(method = "mouseDragged(DDIDD)Z", at = @At("HEAD"), cancellable = true)
-	private void emitreetabs$mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY,
+	@Inject(method = "mouseDragged(Lnet/minecraft/client/input/MouseButtonEvent;DD)Z", at = @At("HEAD"),
+			cancellable = true)
+	private void emitreetabs$mouseDragged(MouseButtonEvent event, double deltaX, double deltaY,
 			CallbackInfoReturnable<Boolean> cir) {
-		if (TabUi.mouseDragged(this, mouseX, mouseY, button)) {
+		if (TabUi.mouseDragged(this, event.x(), event.y(), event.button())) {
 			cir.setReturnValue(true);
 		}
 	}
@@ -165,10 +174,9 @@ public abstract class BoMScreenMixin extends Screen implements TreeScreenHooks {
 		TreeTabs.onTreeScreenInput();
 	}
 
-	@Inject(method = "keyPressed(III)Z", at = @At("HEAD"), cancellable = true)
-	private void emitreetabs$keyPressed(int keyCode, int scanCode, int modifiers,
-			CallbackInfoReturnable<Boolean> cir) {
-		if (TabUi.keyPressed(this, keyCode, scanCode, modifiers)) {
+	@Inject(method = "keyPressed(Lnet/minecraft/client/input/KeyEvent;)Z", at = @At("HEAD"), cancellable = true)
+	private void emitreetabs$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+		if (TabUi.keyPressed(this, event.key(), event.keycode(), event.modifiers())) {
 			cir.setReturnValue(true);
 		}
 	}

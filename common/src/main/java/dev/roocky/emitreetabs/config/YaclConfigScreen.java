@@ -14,7 +14,7 @@ import dev.isxander.yacl3.api.controller.CyclingListControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -273,7 +273,7 @@ public final class YaclConfigScreen {
 		}
 		return OptionDescription.createBuilder()
 				.text(text)
-				.image(ResourceLocation.fromNamespaceAndPath("emitreetabs",
+				.image(Identifier.fromNamespaceAndPath("emitreetabs",
 						"textures/gui/config/" + PICTURE_FILES.get(key) + ".png"),
 						size[0], size[1])
 				.build();

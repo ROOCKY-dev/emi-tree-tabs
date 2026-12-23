@@ -1,13 +1,15 @@
 package dev.roocky.emitreetabs.sidebar;
 
+import dev.roocky.emitreetabs.ui.Gfx;
+
 import java.util.List;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix3x2fStack;
 
 import dev.roocky.emitreetabs.TreeTabsConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 
@@ -55,22 +57,22 @@ public final class GroupHeader extends SidebarEntry {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int x, int y, float delta, int flags) {
+	public void render(GuiGraphicsExtractor graphics, int x, int y, float delta, int flags) {
 		if (!firstSection && TreeTabsConfig.showGroupSeparators) {
 			// Sits in the gap above the row, so it costs no slots of its own.
-			graphics.fill(x, y - 2, x + span, y - 1, LINE_COLOR);
+			Gfx.fill(graphics, x, y - 2, x + span, y - 1, LINE_COLOR);
 		}
 		Font font = Minecraft.getInstance().font;
 		String arrow = !TreeTabsConfig.collapsibleGroups ? "" : isCollapsed() ? "▸ " : "▾ ";
 
-		PoseStack pose = graphics.pose();
-		pose.pushPose();
-		pose.translate(x + 1, y + 5, 0);
-		pose.scale(TEXT_SCALE, TEXT_SCALE, 1f);
+		Matrix3x2fStack pose = graphics.pose();
+		pose.pushMatrix();
+		pose.translate(x + 1, y + 5);
+		pose.scale(TEXT_SCALE, TEXT_SCALE);
 		int width = font.width(arrow + label.getString());
-		graphics.drawString(font, arrow + label.getString(), 0, 0, TEXT_COLOR, false);
-		graphics.drawString(font, "(" + count + ")", width + 4, 0, COUNT_COLOR, false);
-		pose.popPose();
+		Gfx.text(graphics, font, arrow + label.getString(), 0, 0, TEXT_COLOR, false);
+		Gfx.text(graphics, font, "(" + count + ")", width + 4, 0, COUNT_COLOR, false);
+		pose.popMatrix();
 	}
 
 	@Override

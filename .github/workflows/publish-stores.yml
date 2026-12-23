@@ -53,7 +53,8 @@ jobs:
           RELEASE_INPUT: ${{ inputs.version }}
         run: |
           IDENTIFIER="${RELEASE_INPUT:-${GITHUB_REF_NAME#store-v}}"
-          if ! printf '%s' "$IDENTIFIER" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(\+[0-9]+\.[0-9]+\.[0-9]+)?$'; then
+          if ! printf '%s' "$IDENTIFIER" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(\+[0-9]+\.[0-9]+(\.[0-9]+)?)?$'; then
+            # Minecraft has two parts from 26.1 on (26.3, not 1.26.3), so the third is optional.
             echo "::error::Expected VERSION or VERSION+MINECRAFT"; exit 1
           fi
           echo "v=${IDENTIFIER%%+*}" >> "$GITHUB_OUTPUT"
@@ -157,6 +158,22 @@ jobs:
             : > release-notes.md
           fi
 
+      # Which EMI the stores list as a dependency. Official EMI stops at 1.21.1, so a newer line
+      # names the community ports in gradle.properties instead (publish_store_dependencies, entries
+      # separated by ';', in mc-publish's syntax). Unset means official EMI, as before the 26.x port.
+      - name: Work out the store dependencies
+        id: deps
+        run: |
+          DEPS=$(grep -oP '^publish_store_dependencies=\K.*' gradle.properties || true)
+          DEPS="${DEPS:-emi(required)}"
+          {
+            echo "list<<EOF"
+            printf '%s\n' "$DEPS" | tr ';' '\n' | sed 's/^ *//; s/ *$//' | grep -v '^$'
+            if [ "${{ matrix.loader }}" = fabric ]; then echo 'fabric-api(required)'; fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Store dependencies:"; printf '%s\n' "$DEPS" | tr ';' '\n'
+
       # What the rehearsal checks, verified directly rather than by asking mc-publish to pretend.
       - name: Rehearse (dry run only)
         if: ${{ inputs.dry_run }}
@@ -210,7 +227,5 @@ jobs:
           loaders: ${{ matrix.loader }}
           game-versions: ${{ needs.plan.outputs.game_versions }}
           java: ${{ steps.java.outputs.v }}
-          dependencies: |
-            emi(required)
-            ${{ matrix.loader == 'fabric' && 'fabric-api(required)' || '' }}
+          dependencies: ${{ steps.deps.outputs.list }}
           changelog-file: release-notes.md

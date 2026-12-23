@@ -1,5 +1,7 @@
 package dev.roocky.emitreetabs.sidebar;
 
+import dev.roocky.emitreetabs.ui.Gfx;
+
 import java.util.List;
 
 import dev.roocky.emitreetabs.TreeTabsConfig;
@@ -7,7 +9,7 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.ListEmiIngredient;
 import dev.emi.emi.api.stack.TagEmiIngredient;
 import dev.emi.emi.runtime.EmiFavorite;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * A crafting-list entry that shows whether it is one particular item or a choice of several.
@@ -57,16 +59,16 @@ public class ChoiceEntry extends EmiFavorite.Synthetic {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int x, int y, float delta, int flags) {
+	public void render(GuiGraphicsExtractor graphics, int x, int y, float delta, int flags) {
 		super.render(graphics, x, y, delta, flags);
 		// EMI draws the icon as 16x16 at (x, y); the slot is 18 wide, so this lands on the gap.
 		int left = x - 1;
 		int top = y - 1;
 		int right = x + 17;
 		int bottom = y + 17;
-		graphics.fill(left, top, right, top + 1, COLOR_FRAME);
-		graphics.fill(left, bottom - 1, right, bottom, COLOR_FRAME);
-		graphics.fill(left, top + 1, left + 1, bottom - 1, COLOR_FRAME);
-		graphics.fill(right - 1, top + 1, right, bottom - 1, COLOR_FRAME);
+		Gfx.fill(graphics, left, top, right, top + 1, COLOR_FRAME);
+		Gfx.fill(graphics, left, bottom - 1, right, bottom, COLOR_FRAME);
+		Gfx.fill(graphics, left, top + 1, left + 1, bottom - 1, COLOR_FRAME);
+		Gfx.fill(graphics, right - 1, top + 1, right, bottom - 1, COLOR_FRAME);
 	}
 }

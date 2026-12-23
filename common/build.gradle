@@ -4,14 +4,6 @@ architectury {
 	injectInjectables = false
 }
 
-loom {
-	mixin {
-		// Loom otherwise names this emitreetabs-common-common-refmap.json, which does not match
-		// what the mixin config declares, leaving the refmap unfound at runtime.
-		defaultRefmapName = "emitreetabs-common.refmap.json"
-	}
-}
-
 // Plain JUnit tests for the parts that touch neither Minecraft nor EMI. TabLayout is the whole
 // reason this source set exists: every tab bar bug so far has been arithmetic, and arithmetic can
 // be tested in a second instead of by launching the game.
@@ -25,18 +17,19 @@ dependencies {
 	testImplementation "org.junit.jupiter:junit-jupiter"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
-	// The common module compiles against Minecraft only. EMI publishes a loader-neutral jar, which
-	// is exactly what a common module wants; the intermediary one, because modCompileOnly remaps
-	// from intermediary like any other Fabric-side mod jar.
-	modCompileOnly "dev.emi:emi-xplat-intermediary:${rootProject.emi_version}"
+	// The common module compiles against Minecraft and EMI's shared code. PF-EMI publishes no
+	// loader-neutral jar, but its Fabric jar carries the shared classes unchanged, and nothing
+	// Fabric-specific is referenced from here. Unobfuscated, so no remapping and plain compileOnly.
+	compileOnly("maven.modrinth:pf-emi:${rootProject.emi_version}+fabric") { transitive = false }
 
 	// YACL: the dev.isxander.yacl3.* API is identical across loaders, so the Fabric artifact is a
 	// compile-time reference and the settings screen lives in common rather than being written
-	// twice. (Fabric, not NeoForge, because a common module is remapped with Fabric's tooling.)
-	modCompileOnly "dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-fabric"
+	// twice. Taken from Modrinth's maven, like PF-EMI, so the 26.x build depends on one EMI-and-YACL
+	// source that is known to carry the 26.3 files.
+	compileOnly("maven.modrinth:yacl:${rootProject.yacl_version}-fabric") { transitive = false }
 
-	// Loom does not put Mixin on a common module's compile classpath, so it is declared here.
-	// compileOnly because both loaders ship Mixin at runtime; the annotation processor writes the refmap.
-	compileOnly "org.spongepowered:mixin:${rootProject.mixin_version}"
-	annotationProcessor "org.spongepowered:mixin:${rootProject.mixin_version}:processor"
+	// Mixin's annotations. Fabric Loader brings Fabric's Mixin fork with it, which is what PF-EMI's
+	// own common module compiles against too. compileOnly because both loaders ship Mixin at
+	// runtime, and no annotation processor: without obfuscation there is no refmap to write.
+	compileOnly "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
 }

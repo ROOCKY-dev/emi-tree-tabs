@@ -1,6 +1,6 @@
 package dev.roocky.emitreetabs.ui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -25,31 +25,24 @@ public final class TabUi {
 	}
 
 	/**
-	 * Depth the tab UI is drawn at.
+	 * Draws the tab UI over the tree.
 	 *
-	 * <p>Item icons are drawn at z 150 (models reach 158) and their counts at 200, so a strip drawn
-	 * at 0 lost the depth test to every tree node under it: icons and counts showed through the bar
-	 * while panning. 210 clears those, and keeps our own icons (210 + 158) under the tooltips EMI
-	 * draws at 400.
+	 * <p>Up to 1.21.1 this pushed the strip to z 210 so item icons (z 150 to 158) and their counts
+	 * (z 200) underneath could not show through it. 26.x drawing has no depth axis any more: what is
+	 * drawn later in a stratum covers what came before, and {@code nextStratum()} starts a new layer
+	 * that sits above everything already queued, item models included. Starting one here does the job
+	 * the z translate did. It also means EMI's own tooltip, which EMI defers to a stratum of its own
+	 * after the screen has drawn, still lands on top of the strip.
 	 */
-	private static final float ABOVE_ITEMS = 210f;
-
-	public static void render(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		// Draw whatever EMI queued first. EMI's help tooltip leaves its text in the shared buffer;
-		// the next unmanaged draw flushes it, and in 6.0 that draw came after the sidebar had set its
-		// scissor, so the text was drawn clipped to the row list and the tooltip came up empty.
-		graphics.flush();
-		graphics.pose().pushPose();
-		graphics.pose().translate(0f, 0f, ABOVE_ITEMS);
+	public static void render(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		graphics.nextStratum();
 		renderTabs(screen, graphics, mouseX, mouseY, delta);
 		// Drawn last so they sit over both layouts.
 		RowName.render(graphics, mouseX, mouseY, delta);
 		BatchInput.render(screen, graphics, mouseX, mouseY, delta);
-		graphics.flush();
-		graphics.pose().popPose();
 	}
 
-	private static void renderTabs(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	private static void renderTabs(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (vertical(screen)) {
 			TreeSidebar.tickDrag(screen);
 			TreeSidebar.render(screen, graphics, mouseX, mouseY, delta);

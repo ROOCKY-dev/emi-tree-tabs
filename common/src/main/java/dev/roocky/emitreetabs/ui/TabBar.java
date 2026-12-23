@@ -1,9 +1,11 @@
 package dev.roocky.emitreetabs.ui;
 
+import dev.emi.emi.input.EmiInput;
+
 import java.util.ArrayList;
 import java.util.List;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import dev.roocky.emitreetabs.TreeTabsConfig;
 import dev.roocky.emitreetabs.tab.TabGroup;
@@ -15,7 +17,7 @@ import dev.emi.emi.bom.ProgressState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -80,7 +82,7 @@ public final class TabBar {
 
 	// --------------------------------------------------------------- drawing
 
-	public static void render(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	public static void render(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		if (!visible()) {
 			return;
 		}
@@ -98,7 +100,7 @@ public final class TabBar {
 
 		// Vanilla's own screen-background gradient behind the tabs: the tree would otherwise show
 		// through the gaps between them, and EMI's tab art assumes a dimmed screen behind it.
-		graphics.fillGradient(0, y, screen.width, y + HEIGHT, 0xC0101010, 0xD0101010);
+		Gfx.gradient(graphics, 0, y, screen.width, y + HEIGHT, 0xC0101010, 0xD0101010);
 
 		// EMI's order: unselected tabs, then the panel edge they hang off, then the selected tab,
 		// whose open edge is drawn over the panel's border so the two read as one surface.
@@ -134,7 +136,7 @@ public final class TabBar {
 		drawAddButton(l, graphics, mouseX, mouseY);
 
 		if (renameBox != null) {
-			renameBox.render(graphics, mouseX, mouseY, delta);
+			renameBox.extractRenderState(graphics, mouseX, mouseY, delta);
 		} else if (hovered >= 0) {
 			drawTooltip(screen, l, graphics, font, hovered, mouseX, mouseY);
 		} else if (l.overAllButton(mouseX, mouseY)) {
@@ -163,7 +165,7 @@ public final class TabBar {
 	 * <p>Drawn as a whole panel and cut down to its edge, so the shelf is whatever a resource pack
 	 * makes EMI's panel border, corners pushed off screen.
 	 */
-	private static void drawShelf(TabLayout l, GuiGraphics graphics) {
+	private static void drawShelf(TabLayout l, GuiGraphicsExtractor graphics) {
 		int width = l.screenWidth;
 		int shelfY = shelfY(l);
 		graphics.enableScissor(0, shelfY, width, shelfY + TabLayout.SHELF);
@@ -184,7 +186,7 @@ public final class TabBar {
 	/** How much shorter an unselected tab is than the selected one, as on EMI's recipe screen. */
 	private static final int TAB_DROP = 2;
 
-	private static void drawTab(TabLayout l, GuiGraphics graphics, Font font, int index,
+	private static void drawTab(TabLayout l, GuiGraphicsExtractor graphics, Font font, int index,
 			int x, boolean hovered, int mouseX, int mouseY) {
 		TreeTab tab = TreeTabs.tab(index);
 		if (tab == null) {
@@ -208,7 +210,7 @@ public final class TabBar {
 		// belongs to a phase; it claims membership, not adjacency, which is all that is true.
 		TabGroup group = tab.groupId >= 0 ? TreeTabs.group(tab.groupId) : null;
 		if (group != null) {
-			graphics.fill(x + 2, contentY, x + 4, contentY + 16, group.colour);
+			Gfx.fill(graphics, x + 2, contentY, x + 4, contentY + 16, group.colour);
 		}
 
 		// Progress as a line next to the shelf. Which tab is active no longer needs a colour of its
@@ -216,7 +218,7 @@ public final class TabBar {
 		int progress = progressColour(tab);
 		if (progress != 0) {
 			int lineY = l.barAtBottom ? contentY - 2 : contentY + 16;
-			graphics.fill(x + 2, lineY, x + width - 3, lineY + 2, progress);
+			Gfx.fill(graphics, x + 2, lineY, x + width - 3, lineY + 2, progress);
 		}
 
 		// At icon density the tab is barely wider than the icon, so centre it rather than letting
@@ -227,9 +229,9 @@ public final class TabBar {
 			icon.render(graphics, iconX, contentY, 0f, EmiIngredient.RENDER_ICON);
 			if (tab.craftingMode) {
 				// A pip on the icon's corner: this tree is being built, not just read.
-				graphics.fill(iconX + ICON_SIZE - 4, contentY + ICON_SIZE - 4,
+				Gfx.fill(graphics, iconX + ICON_SIZE - 4, contentY + ICON_SIZE - 4,
 						iconX + ICON_SIZE + 1, contentY + ICON_SIZE + 1, 0xFF000000);
-				graphics.fill(iconX + ICON_SIZE - 3, contentY + ICON_SIZE - 3,
+				Gfx.fill(graphics, iconX + ICON_SIZE - 3, contentY + ICON_SIZE - 3,
 						iconX + ICON_SIZE, contentY + ICON_SIZE, TabPalette.CRAFTING);
 			}
 		}
@@ -237,13 +239,13 @@ public final class TabBar {
 		// A parked tree has stopped asking for materials. The sidebar dims it; so should this, or
 		// the same tab reads as two different states depending on which layout is up.
 		if (TreeTabs.isParked(tab)) {
-			graphics.fill(x + 2, contentY - 1, x + width - 3, contentY + 17, TabPalette.PARKED);
+			Gfx.fill(graphics, x + 2, contentY - 1, x + width - 3, contentY + 17, TabPalette.PARKED);
 		}
 
 		boolean closeShown = l.closeVisible(hovered, isActive);
 		int budget = l.labelBudget(closeShown);
 		if (budget > 4) {
-			graphics.drawString(font, tab.trimmedLabel(font, budget), x + 5 + ICON_SIZE + 3, contentY + 4,
+			Gfx.text(graphics, font, tab.trimmedLabel(font, budget), x + 5 + ICON_SIZE + 3, contentY + 4,
 					isActive ? EmiSkin.TEXT : EmiSkin.TEXT_DIM, true);
 		}
 
@@ -264,7 +266,7 @@ public final class TabBar {
 	}
 
 	/** Scroll affordances, so a long strip does not look like it simply ends. EMI's own arrows. */
-	private static void drawArrows(TabLayout l, GuiGraphics graphics, int mouseX, int mouseY) {
+	private static void drawArrows(TabLayout l, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		if (!l.scrolling) {
 			return;
 		}
@@ -283,7 +285,7 @@ public final class TabBar {
 	 * <p>Shows how many are being crafted, because with a dozen tabs the state is otherwise only
 	 * legible by scanning every icon for its corner pip.
 	 */
-	private static void drawAllButton(TabLayout l, GuiGraphics graphics, int mouseX, int mouseY) {
+	private static void drawAllButton(TabLayout l, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		if (l.count == 0) {
 			return;
 		}
@@ -295,11 +297,11 @@ public final class TabBar {
 		Icons.centred(graphics, Icons.CRAFT_ALL, x, y, w, ICON_SIZE + 2,
 				crafting == 0 ? EmiSkin.TEXT_DIM : TabPalette.CRAFTING);
 		if (crafting > 0) {
-			graphics.fill(x + w - 5, y + 2, x + w - 2, y + 5, TabPalette.CRAFTING);
+			Gfx.fill(graphics, x + w - 5, y + 2, x + w - 2, y + 5, TabPalette.CRAFTING);
 		}
 	}
 
-	private static void drawAddButton(TabLayout l, GuiGraphics graphics, int mouseX, int mouseY) {
+	private static void drawAddButton(TabLayout l, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		if (TreeTabs.activeTab() == null) {
 			return;
 		}
@@ -311,7 +313,7 @@ public final class TabBar {
 				hovered ? EmiSkin.TEXT : EmiSkin.TEXT_DIM);
 	}
 
-	private static void drawTooltip(Screen screen, TabLayout l, GuiGraphics graphics, Font font,
+	private static void drawTooltip(Screen screen, TabLayout l, GuiGraphicsExtractor graphics, Font font,
 			int index, int mouseX, int mouseY) {
 		TreeTab tab = TreeTabs.tab(index);
 		if (tab == null) {
@@ -387,7 +389,7 @@ public final class TabBar {
 			return false;
 		}
 		if (renameBox != null) {
-			if (renameBox.mouseClicked(mouseX, mouseY, button)) {
+			if (renameBox.mouseClicked(Gfx.click(mouseX, mouseY, button), false)) {
 				return true;
 			}
 			commitRename();
@@ -434,7 +436,7 @@ public final class TabBar {
 			startRename(screen, index);
 			return true;
 		}
-		if (button == 0 && Screen.hasControlDown()) {
+		if (button == 0 && EmiInput.isControlDown()) {
 			click();
 			TreeTabs.toggleCrafting(index);
 			return true;
@@ -471,8 +473,7 @@ public final class TabBar {
 		if (dragIndex < 0) {
 			return;
 		}
-		long window = Minecraft.getInstance().getWindow().getWindow();
-		if (GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_RELEASE) {
+		if (Gfx.leftButtonHeld()) {
 			return;
 		}
 		if (dragging) {
@@ -507,21 +508,21 @@ public final class TabBar {
 			return false;
 		}
 		if (renameBox != null) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			if (keyCode == InputConstants.KEY_ESCAPE) {
 				cancelRename();
 				return true;
 			}
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+			if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 				commitRename();
 				return true;
 			}
-			renameBox.keyPressed(keyCode, scanCode, modifiers);
+			renameBox.keyPressed(Gfx.key(keyCode, scanCode, modifiers));
 			return true;
 		}
 		if (!TreeTabsConfig.keyboardShortcuts) {
 			return false;
 		}
-		if (keyCode == GLFW.GLFW_KEY_F2 && TreeTabs.activeTab() != null) {
+		if (keyCode == InputConstants.KEY_F2 && TreeTabs.activeTab() != null) {
 			// In the sidebar the rename happens there, in place on the row. This class's own box
 			// is painted by render(), which the sidebar layout never calls.
 			if (TabUi.vertical(screen)) {
@@ -530,15 +531,15 @@ public final class TabBar {
 			startRename(screen, TreeTabs.activeIndex());
 			return true;
 		}
-		if (!Screen.hasControlDown()) {
+		if (!EmiInput.isControlDown()) {
 			return false;
 		}
 		switch (keyCode) {
-			case GLFW.GLFW_KEY_R -> {
+			case InputConstants.KEY_R -> {
 				// Ctrl+Shift+R, not Ctrl+R: EMI's tree screen hard-codes Ctrl+R to show a random
 				// tree. Taking it meant EMI's shortcut worked only while no tab was open, and
 				// silently did something else the moment one was. Plain Ctrl+R stays EMI's.
-				if (!Screen.hasShiftDown()) {
+				if (!EmiInput.isShiftDown()) {
 					return false;
 				}
 				// The toolbar button is the discoverable way in; this is the one that still works
@@ -547,7 +548,7 @@ public final class TabBar {
 				TreeSidebar.openChoices(screen);
 				return true;
 			}
-			case GLFW.GLFW_KEY_G -> {
+			case InputConstants.KEY_G -> {
 				// Ctrl+G makes a phase out of the active tree. A keybind as well as the sidebar
 				// button, because the strip has no toolbar to put a button in.
 				if (TreeTabs.activeTab() != null) {
@@ -556,12 +557,12 @@ public final class TabBar {
 				}
 				return true;
 			}
-			case GLFW.GLFW_KEY_TAB -> {
-				TreeTabs.selectRelative(Screen.hasShiftDown() ? -1 : 1);
+			case InputConstants.KEY_TAB -> {
+				TreeTabs.selectRelative(EmiInput.isShiftDown() ? -1 : 1);
 				ensureVisible(screen, TreeTabs.activeIndex());
 				return true;
 			}
-			case GLFW.GLFW_KEY_W -> {
+			case InputConstants.KEY_W -> {
 				if (TreeTabs.activeTab() != null) {
 					click();
 					TreeTabs.close(TreeTabs.activeIndex());
@@ -569,8 +570,8 @@ public final class TabBar {
 				}
 				return true;
 			}
-			case GLFW.GLFW_KEY_T -> {
-				if (Screen.hasShiftDown() && TreeTabs.hasClosedTabs()) {
+			case InputConstants.KEY_T -> {
+				if (EmiInput.isShiftDown() && TreeTabs.hasClosedTabs()) {
 					click();
 					TreeTabs.reopenClosed();
 					ensureVisible(screen, TreeTabs.activeIndex());
@@ -578,7 +579,7 @@ public final class TabBar {
 				}
 				return false;
 			}
-			case GLFW.GLFW_KEY_A -> {
+			case InputConstants.KEY_A -> {
 				if (TreeTabs.count() > 0) {
 					click();
 					TreeTabs.toggleAllCrafting();
@@ -586,7 +587,7 @@ public final class TabBar {
 				}
 				return false;
 			}
-			case GLFW.GLFW_KEY_D -> {
+			case InputConstants.KEY_D -> {
 				if (TreeTabs.activeTab() != null) {
 					click();
 					TreeTabs.duplicate(TreeTabs.activeIndex());
@@ -595,8 +596,8 @@ public final class TabBar {
 				return true;
 			}
 			default -> {
-				if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_9) {
-					int slot = keyCode - GLFW.GLFW_KEY_1;
+				if (keyCode >= InputConstants.KEY_1 && keyCode <= InputConstants.KEY_9) {
+					int slot = keyCode - InputConstants.KEY_1;
 					int index = slot == 8 ? TreeTabs.count() - 1 : slot;
 					if (index >= 0 && index < TreeTabs.count()) {
 						TreeTabs.select(index);
@@ -668,7 +669,7 @@ public final class TabBar {
 	}
 
 	private static void clearRename() {
-		Screen screen = Minecraft.getInstance().screen;
+		Screen screen = Minecraft.getInstance().gui.screen();
 		if (screen != null && screen.getFocused() == renameBox) {
 			screen.setFocused(null);
 		}

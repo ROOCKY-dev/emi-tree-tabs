@@ -35,6 +35,12 @@ jobs:
           lines = json.loads(Path('.github/release-lines.json').read_text())
           for line in lines:
               line['ref'] = os.environ['GITHUB_SHA'] if line['minecraft'] == props['minecraft_version'] else 'refs/heads/' + line['branch']
+          # A port towards a Minecraft version that is not a release line yet still has to build
+          # itself. It is added here rather than to release-lines.json, which also drives
+          # releases: a port must not be released by accident just because it compiles.
+          if not any(line['minecraft'] == props['minecraft_version'] for line in lines):
+              lines.append({'minecraft': props['minecraft_version'], 'branch': '', 'java': props['java_version'],
+                            'loaders': [], 'ref': os.environ['GITHUB_SHA']})
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('matrix=' + json.dumps({'include': lines}), file=output)
           PYCODE
@@ -76,4 +82,5 @@ jobs:
             !common/build/libs/*.jar
             !**/*-sources.jar
             !**/*-dev-shadow.jar
+            !**/*-dev.jar
           if-no-files-found: error

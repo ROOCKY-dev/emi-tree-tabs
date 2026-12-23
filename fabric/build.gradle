@@ -1,5 +1,6 @@
 plugins {
-	id 'com.github.johnrengelman.shadow' version '8.1.1'
+	// gradleup's fork: the johnrengelman plugin this used to be does not run on Gradle 9.
+	id 'com.gradleup.shadow'
 }
 
 architectury {
@@ -35,14 +36,14 @@ configurations {
 }
 
 dependencies {
-	modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
-	modApi "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+	implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+	api "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
 
-	modImplementation "dev.emi:emi-fabric:${rootProject.emi_version}"
-	// Optional: only drives the in-game config screen, never bundled.
-	modCompileOnly "dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-fabric"
+	implementation("maven.modrinth:pf-emi:${rootProject.emi_version}+fabric") { transitive = false }
+	// Optional: only drives the in-game config screen, never bundled. From Modrinth's maven, as in common.
+	compileOnly "maven.modrinth:yacl:${rootProject.yacl_version}-fabric"
 	// ...but present in the dev client, otherwise the config screen can never be tested.
-	modLocalRuntime "dev.isxander:yet-another-config-lib:${rootProject.yacl_version}-fabric"
+	localRuntime "maven.modrinth:yacl:${rootProject.yacl_version}-fabric"
 
 	// YACL jar-in-jars its json parsers, and Forge's JarJar unpacks them for a real install - the
 	// published artifact's META-INF/jarjar/metadata.json lists them, so players are unaffected.
@@ -52,17 +53,21 @@ dependencies {
 	localRuntime "org.quiltmc.parsers:gson:${rootProject.quilt_parsers_version}"
 	localRuntime "org.quiltmc.parsers:json:${rootProject.quilt_parsers_version}"
 
-	common(project(path: ':common', configuration: 'namedElements')) { transitive false }
+	common(project(path: ':common')) { transitive false }
 	shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
 }
 
+// Nothing to remap on 26.x, so the shadow jar is the published jar: no remapJar step after it.
 tasks.named('shadowJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
 	configurations = [project.configurations.shadowBundle]
-	archiveClassifier = 'dev-shadow'
-}
-
-tasks.named('remapJar') {
-	inputFile.set shadowJar.archiveFile
 	archiveClassifier = null
 	archiveBaseName = "${rootProject.mod_id}-fabric"
+}
+
+tasks.named('jar') {
+	archiveClassifier = 'dev'
+}
+
+tasks.named('assemble') {
+	dependsOn 'shadowJar'
 }
