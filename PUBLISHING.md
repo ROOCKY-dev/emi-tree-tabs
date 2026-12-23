@@ -9,6 +9,7 @@ is opt-in: a normal release tag creates a draft on GitHub, while a separate stor
 |---|---|---|---|---|
 | `main` | 1.21.1 | NeoForge, Fabric | 5.x | 21 |
 | `mc/1.20.1` | 1.20.1 | Forge, Fabric | 5.x (same version as main) | 17 |
+| `mc/26.3` | 26.3 | NeoForge, Fabric | 6.1.0 onward (same version as main) | 25 |
 
 Project IDs: Modrinth `si3AK8q5`, CurseForge `1677804`.
 
@@ -48,6 +49,8 @@ files for moderation, and a withheld Modrinth project is separate from successfu
   in one version can hand a Fabric player the NeoForge jar.
 - Release type is `release`. Each jar is tagged with only its own loader and tested Minecraft
   version. The required EMI dependency is declared on both stores; YACL remains optional.
+  On 26.x there is no official EMI, so `publish_store_dependencies` in `gradle.properties` names
+  the community ports instead (see the comment there).
 - Notes come from the corresponding GitHub release. Check they are present before the store tag.
 - Store version numbers before the 1.21.1 port used `X.Y.Z+loader`.
 
